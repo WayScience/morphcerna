@@ -1,0 +1,23 @@
+{
+  "schema_version": "0.1",
+  "seed": 237,
+  "template": {"url": "https://github.com/CU-DBMI/template-uv-python-research-software", "revision": "a74da8f0f827b4e7bdb92e29a82cdb3db94f420f"},
+  "feature_extractor": {"package": "cp-anywhere", "version": "0.0.7", "revision": "d6827ae0b750b4591258e15fbe00d341c2b45254"},
+  "segmentation": {
+    "dataset": "BBBC039v1",
+    "license": "CC0-1.0",
+    "base_url": "https://data.broadinstitute.org/bbbc/BBBC039/",
+    "archives": {
+      "images.zip": "6f30a5d4fe38c928ded972704f085975f8dc0d65d9aa366df00e5a9d449fddd7",
+      "masks.zip": "f9e6043d8ca56344a4886f96a700d804d6ee982f31e2b2cd3194af2a053c2710",
+      "metadata.zip": "a2c1f900bed9ba92a99553efd4c2ae98598433691c7401d818653ab61110deb2"
+    },
+    "split_unit": "BBBC022 plate"
+  },
+  "focus": {"dataset": "BBBC006v1", "license": "CC0-1.0", "url": "https://bbbc.broadinstitute.org/BBBC006", "split_unit": "well", "only_test_planes": [7, 24], "shared_planes": [0, 16]},
+  "external_weights": {
+    "tabpfn": {"repo": "Prior-Labs/TabPFN-v2-clf", "revision": "275f19d2add9c2c0de38f9ebaded3856599fa2e7", "file": "tabpfn-v2-classifier-v2_default.ckpt", "sha256": "cf8c519c01eaf1613ee91239006d57b1c806ff5f23ac1aeb1315ba1015210e49"},
+    "kev": {"repo": "jaredpalmer/kev-0.8b", "revision": "9a45d25eb2ab761841196625383fa1dff0e56c1e", "file": "adapter_model.safetensors", "sha256": "9b908623acb162118575f4e7a94524f9c139c335be4bfb74d6cfceca01e1885a", "license": "Apache-2.0"},
+    "qwen": {"repo": "Qwen/Qwen3.5-0.8B-Base", "revision": "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68", "file": "model.safetensors-00001-of-00001.safetensors", "sha256": "c2b1e5a17d9c1e27685d92ed9b382911ebb99955ecd89052d1721241adfbab6c", "license": "Apache-2.0"}
+  }
+}

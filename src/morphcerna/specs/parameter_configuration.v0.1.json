@@ -1,0 +1,83 @@
+{
+  "task": "parameter_configuration",
+  "schema_version": "0.1",
+  "feature_schema_version": "0.1",
+  "input_schema": "input.v0.1.json",
+  "output_schema": "recommendation.v0.1.json",
+  "downstream_action": "recommendation_only",
+  "uncertainty": "Scores may be null when unavailable. Calibration needs separate evaluation before any calibrated claim.",
+  "evidence": "Evidence lists measured feature names and values. It does not state a cause.",
+  "unit": "field of view plus selected algorithm and explicit parameter grid",
+  "decision_context": "Choose a configuration for nuclei instance segmentation.",
+  "target": {
+    "kind": "bounded_configuration_classification",
+    "algorithms": [
+      "otsu_components",
+      "otsu_watershed"
+    ],
+    "definition": "Best valid grid point under an equal search budget; break utility ties by lower threshold scale, then lower minimum area."
+  },
+  "inputs": {
+    "features": [
+      "focus_score",
+      "local_focus_20",
+      "correlation_20",
+      "percent_minimal",
+      "percent_maximal",
+      "power_log_log_slope",
+      "intensity_median",
+      "intensity_mad",
+      "intensity_p05",
+      "intensity_p95",
+      "near_zero_fraction"
+    ],
+    "context": [
+      "object_type",
+      "selected_algorithm",
+      "class_id"
+    ],
+    "excluded": [
+      "reference masks",
+      "test oracle configuration"
+    ]
+  },
+  "outputs": {
+    "decision": "typed parameters with selected algorithm and caller class ID, or null",
+    "candidates": "ranked valid configurations with estimated utility or null"
+  },
+  "label_provenance": "Derive configuration labels from reference-mask searches on training or validation data. Evaluate untouched test conditions separately.",
+  "loss": "multiclass cross-entropy over the bounded grid",
+  "metrics": [
+    "downstream segmentation quality",
+    "oracle regret",
+    "parameter validity",
+    "runtime",
+    "failure rate"
+  ],
+  "abstention_rule": "Abstain with a null decision and null scores when no valid configuration is supported or inference evidence is insufficient.",
+  "parameter_grid": {
+    "otsu_components": {
+      "threshold_scale": [
+        0.8,
+        1.0,
+        1.2
+      ],
+      "min_area": [
+        24,
+        48
+      ]
+    },
+    "otsu_watershed": {
+      "threshold_scale": [
+        0.8,
+        1.0,
+        1.2
+      ],
+      "min_area": [
+        24,
+        48
+      ]
+    }
+  },
+  "min_area_unit": "pixels"
+}

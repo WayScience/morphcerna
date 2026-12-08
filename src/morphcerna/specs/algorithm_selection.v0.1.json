@@ -1,0 +1,63 @@
+{
+  "task": "algorithm_selection",
+  "schema_version": "0.1",
+  "feature_schema_version": "0.1",
+  "input_schema": "input.v0.1.json",
+  "output_schema": "recommendation.v0.1.json",
+  "downstream_action": "recommendation_only",
+  "uncertainty": "Scores may be null when unavailable. Calibration needs separate evaluation before any calibrated claim.",
+  "evidence": "Evidence lists measured feature names and values. It does not state a cause.",
+  "unit": "field of view plus nuclei instance segmentation objective and candidate set",
+  "decision_context": "Choose a supported segmentation algorithm for nuclei instance segmentation.",
+  "target": {
+    "kind": "ranked_classification",
+    "classes": [
+      "otsu_components",
+      "otsu_watershed"
+    ],
+    "definition": "Oracle winner under a declared utility, equal tuning budget, and deterministic tie break."
+  },
+  "inputs": {
+    "features": [
+      "focus_score",
+      "local_focus_20",
+      "correlation_20",
+      "percent_minimal",
+      "percent_maximal",
+      "power_log_log_slope",
+      "intensity_median",
+      "intensity_mad",
+      "intensity_p05",
+      "intensity_p95",
+      "near_zero_fraction"
+    ],
+    "context": [
+      "object_type",
+      "candidate_algorithms"
+    ],
+    "excluded": [
+      "reference masks",
+      "downstream scores",
+      "oracle labels"
+    ]
+  },
+  "outputs": {
+    "decision": "supported algorithm or null",
+    "candidates": "ranked eligible algorithms with estimated utility or null"
+  },
+  "label_provenance": "Evaluate each eligible algorithm with the same tuning grid and budget on training or validation reference masks. Keep masks out of inference.",
+  "loss": "multiclass cross-entropy for oracle winner",
+  "metrics": [
+    "top-1 oracle agreement",
+    "top-k oracle agreement",
+    "oracle regret",
+    "downstream segmentation quality",
+    "calibration",
+    "held-out imaging performance"
+  ],
+  "abstention_rule": "Abstain with a null decision and null scores when no candidate is suitable or inference evidence is insufficient.",
+  "tie_break_order": [
+    "otsu_components",
+    "otsu_watershed"
+  ]
+}

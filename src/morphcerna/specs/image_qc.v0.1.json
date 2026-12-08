@@ -1,0 +1,52 @@
+{
+  "task": "image_qc",
+  "schema_version": "0.1",
+  "feature_schema_version": "0.1",
+  "input_schema": "input.v0.1.json",
+  "output_schema": "recommendation.v0.1.json",
+  "downstream_action": "recommendation_only",
+  "uncertainty": "Scores may be null when unavailable. Calibration needs separate evaluation before any calibrated claim.",
+  "evidence": "Evidence lists measured feature names and values. It does not state a cause.",
+  "unit": "image or field of view",
+  "decision_context": "Whole-image technical focus quality under validated acquisition criteria.",
+  "target": {
+    "kind": "binary",
+    "classes": [
+      "in_focus",
+      "out_of_focus"
+    ],
+    "definition": "Focus status from validated acquisition criteria, not inferred image labels."
+  },
+  "inputs": {
+    "features": [
+      "focus_score",
+      "local_focus_20",
+      "correlation_20",
+      "percent_minimal",
+      "percent_maximal",
+      "power_log_log_slope",
+      "intensity_median",
+      "intensity_mad",
+      "intensity_p05",
+      "intensity_p95",
+      "near_zero_fraction"
+    ],
+    "context": [
+      "acquisition_criteria_id"
+    ]
+  },
+  "outputs": {
+    "decision": "quality class or null",
+    "candidates": "ranked focus classes with scores or null"
+  },
+  "label_provenance": "Independent QC annotations or validated acquisition criteria. Record the source and criteria version.",
+  "loss": "binary cross-entropy on independently labeled training data",
+  "metrics": [
+    "macro F1",
+    "balanced accuracy",
+    "per-class precision and recall",
+    "calibration",
+    "held-out acquisition performance"
+  ],
+  "abstention_rule": "Abstain with a null decision and null scores when required features or validated criteria are unavailable, or when the prediction is unreliable."
+}

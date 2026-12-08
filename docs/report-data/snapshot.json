@@ -1,0 +1,4673 @@
+{
+  "schema": 1,
+  "metrics_sha256": "b7ced81a42d57e3a8d85a6f36dd9614d077023178b3a7bb5057632fc5739063c",
+  "test_sha256": "5a88803cf36bb0945a54447827c21f7de9a960628b3d49183f2790d54aba3040",
+  "segmentation_archive_sha256": {
+    "images.zip": "6f30a5d4fe38c928ded972704f085975f8dc0d65d9aa366df00e5a9d449fddd7",
+    "masks.zip": "f9e6043d8ca56344a4886f96a700d804d6ee982f31e2b2cd3194af2a053c2710",
+    "metadata.zip": "a2c1f900bed9ba92a99553efd4c2ae98598433691c7401d818653ab61110deb2"
+  },
+  "selected": {
+    "image_qc": "lightgbm",
+    "algorithm_selection": "fixed",
+    "parameter_configuration": "catboost"
+  },
+  "models": {
+    "fixed": "Fixed recipe",
+    "lightgbm": "LightGBM",
+    "catboost": "CatBoost",
+    "tabpfn": "TabPFN v2",
+    "kev3": "Kev-derived",
+    "composed": "Validation-selected mix"
+  },
+  "summary": {
+    "fixed": {
+      "focus_f1": 0.5408695652173914,
+      "segmentation_f1": 0.797243967515651,
+      "paired_delta": 0.0,
+      "paired_interval": [
+        0.0,
+        0.0
+      ]
+    },
+    "lightgbm": {
+      "focus_f1": 0.5804195804195804,
+      "segmentation_f1": 0.8041806279867126,
+      "paired_delta": 0.0069366604710616,
+      "paired_interval": [
+        -0.00253535734566352,
+        0.015089636328912491
+      ]
+    },
+    "catboost": {
+      "focus_f1": 0.7333333333333334,
+      "segmentation_f1": 0.8004851043582798,
+      "paired_delta": 0.0032411368426287883,
+      "paired_interval": [
+        -0.010090095817955301,
+        0.0179248997664139
+      ]
+    },
+    "tabpfn": {
+      "focus_f1": 0.7333333333333334,
+      "segmentation_f1": 0.8007457476086468,
+      "paired_delta": 0.0035017800929957113,
+      "paired_interval": [
+        -0.008473300931349171,
+        0.01508975122849428
+      ]
+    },
+    "kev3": {
+      "focus_f1": 0.23041685753550162,
+      "segmentation_f1": 0.7898410334309496,
+      "paired_delta": -0.0074029340847015165,
+      "paired_interval": [
+        -0.015232193587626801,
+        0.0019055979982450014
+      ]
+    },
+    "composed": {
+      "focus_f1": 0.5804195804195804,
+      "segmentation_f1": 0.7905026307242538,
+      "paired_delta": -0.006741336791397292,
+      "paired_interval": [
+        -0.01429027665054468,
+        0.002475801260235569
+      ]
+    }
+  },
+  "segmentation": [
+    {
+      "id": "IXMtest_A06_s6_w1B9577918-4973-4A87-BA73-A168AA755527",
+      "plate": "20586",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s00.png",
+      "reference": "assets/s00-reference.png",
+      "oracle_f1": 0.9343065693430657,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9343065693430657,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s00-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9197080291970803,
+          "algorithm_confidence": 0.8694669572598471,
+          "parameter_confidence": 0.3396135239614524,
+          "parameters": {
+            "threshold_scale": 1.2,
+            "min_area": 24
+          },
+          "outline": "assets/s00-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9264705882352942,
+          "algorithm_confidence": 0.8647194210951643,
+          "parameter_confidence": 0.4748223935629128,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s00-2.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9264705882352942,
+          "algorithm_confidence": 0.9394549719873505,
+          "parameter_confidence": 0.4093666680977989,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s00-2.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9264705882352942,
+          "algorithm_confidence": 0.7751791477203369,
+          "parameter_confidence": 0.3482927680015564,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s00-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9264705882352942,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.4748223935629128,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s00-2.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_A15_s5_w1825174D4-ED30-490C-9635-6196417D6C9D",
+      "plate": "20625",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s01.png",
+      "reference": "assets/s01-reference.png",
+      "oracle_f1": 0.8571428571428571,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8464730290456431,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s01-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8464730290456431,
+          "algorithm_confidence": 0.8692684481671535,
+          "parameter_confidence": 0.2965133659100386,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s01-0.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.85,
+          "algorithm_confidence": 0.8348301571071393,
+          "parameter_confidence": 0.35419708182533716,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s01-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.85,
+          "algorithm_confidence": 0.9374397880930383,
+          "parameter_confidence": 0.3878378367806609,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s01-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.85,
+          "algorithm_confidence": 0.7885486483573914,
+          "parameter_confidence": 0.3435172736644745,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s01-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.85,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.35419708182533716,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s01-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_B04_s2_w17C6C7F8D-98F7-422B-92CD-EA61EE813325",
+      "plate": "20586",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s02.png",
+      "reference": "assets/s02-reference.png",
+      "oracle_f1": 0.8711111111111111,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8660714285714286,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s02-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8711111111111111,
+          "algorithm_confidence": 0.866643601186963,
+          "parameter_confidence": 0.416922705223811,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s02-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8711111111111111,
+          "algorithm_confidence": 0.8438375408686944,
+          "parameter_confidence": 0.434254962000991,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s02-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8711111111111111,
+          "algorithm_confidence": 0.9055495951790741,
+          "parameter_confidence": 0.4097489034253532,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s02-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8711111111111111,
+          "algorithm_confidence": 0.7762450575828552,
+          "parameter_confidence": 0.3546173870563507,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s02-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8711111111111111,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.434254962000991,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s02-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_D19_s6_w1EB1F11AE-4FB6-481F-94D9-40246870F0CB",
+      "plate": "20596",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s03.png",
+      "reference": "assets/s03-reference.png",
+      "oracle_f1": 0.8736462093862816,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8736462093862816,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s03-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8012048192771084,
+          "algorithm_confidence": 0.7463410499766646,
+          "parameter_confidence": 0.5892234548151633,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s03-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8321167883211679,
+          "algorithm_confidence": 0.6673944139764859,
+          "parameter_confidence": 0.3174250463616211,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s03-2.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8012048192771084,
+          "algorithm_confidence": 0.6202171624913447,
+          "parameter_confidence": 0.7040464458437893,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s03-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8321167883211679,
+          "algorithm_confidence": 0.787788987159729,
+          "parameter_confidence": 0.3456226885318756,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s03-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8321167883211679,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3174250463616211,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s03-2.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_E04_s4_w1F5ABC12B-FABD-4E33-AB99-82271209853E",
+      "plate": "20586",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s04.png",
+      "reference": "assets/s04-reference.png",
+      "oracle_f1": 0.8373983739837398,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8097165991902834,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s04-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8373983739837398,
+          "algorithm_confidence": 0.8664414579992078,
+          "parameter_confidence": 0.32523106257404544,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s04-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8373983739837398,
+          "algorithm_confidence": 0.818038095039849,
+          "parameter_confidence": 0.4182631269554345,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s04-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8373983739837398,
+          "algorithm_confidence": 0.8823903274593453,
+          "parameter_confidence": 0.41275074557964475,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s04-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8373983739837398,
+          "algorithm_confidence": 0.7922642827033997,
+          "parameter_confidence": 0.35716676712036133,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s04-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8373983739837398,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.4182631269554345,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s04-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_E15_s5_w1419F04CC-50C3-41FB-A87A-FB17647A2E33",
+      "plate": "20640",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s05.png",
+      "reference": "assets/s05-reference.png",
+      "oracle_f1": 0.8211143695014663,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7676056338028169,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s05-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7676056338028169,
+          "algorithm_confidence": 0.8441882966804591,
+          "parameter_confidence": 0.30830081971984286,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s05-0.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7785714285714286,
+          "algorithm_confidence": 0.7879845283666749,
+          "parameter_confidence": 0.36569651919269147,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s05-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7785714285714286,
+          "algorithm_confidence": 0.7725700414716086,
+          "parameter_confidence": 0.39156419330510644,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s05-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7785714285714286,
+          "algorithm_confidence": 0.793449342250824,
+          "parameter_confidence": 0.3428036570549011,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s05-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7785714285714286,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.36569651919269147,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s05-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_F01_s2_w189F7DC13-4572-43C9-8C23-CD9AEB41B24A",
+      "plate": "20586",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s06.png",
+      "reference": "assets/s06-reference.png",
+      "oracle_f1": 0.8617021276595744,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.851063829787234,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s06-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8617021276595744,
+          "algorithm_confidence": 0.8694669572598471,
+          "parameter_confidence": 0.48669542940848365,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s06-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8617021276595744,
+          "algorithm_confidence": 0.8672134413615441,
+          "parameter_confidence": 0.4490709317818284,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s06-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8617021276595744,
+          "algorithm_confidence": 0.9636716361932325,
+          "parameter_confidence": 0.3927579556791365,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s06-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8617021276595744,
+          "algorithm_confidence": 0.7806307673454285,
+          "parameter_confidence": 0.3535427153110504,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s06-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8617021276595744,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.4490709317818284,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s06-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_F04_s5_w1D94DA1A2-873C-44B3-80EB-36DC2A97E9A3",
+      "plate": "20596",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s07.png",
+      "reference": "assets/s07-reference.png",
+      "oracle_f1": 0.9065420560747663,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9023255813953488,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s07-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9023255813953488,
+          "algorithm_confidence": 0.8580975074694193,
+          "parameter_confidence": 0.2878586093561351,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s07-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9023255813953488,
+          "algorithm_confidence": 0.8224867550863533,
+          "parameter_confidence": 0.3754198981360613,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s07-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9023255813953488,
+          "algorithm_confidence": 0.9463851666038376,
+          "parameter_confidence": 0.3928501512851645,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s07-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9023255813953488,
+          "algorithm_confidence": 0.7979122400283813,
+          "parameter_confidence": 0.3400464951992035,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s07-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9023255813953488,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3754198981360613,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s07-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_F12_s8_w1DBD80811-5297-4415-ACD1-EC9286BE76A4",
+      "plate": "20625",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s08.png",
+      "reference": "assets/s08-reference.png",
+      "oracle_f1": 1.0,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7692307692307693,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s08-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7692307692307693,
+          "algorithm_confidence": 0.8483534083547846,
+          "parameter_confidence": 0.5031201086713267,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s08-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7692307692307693,
+          "algorithm_confidence": 0.8347615078539886,
+          "parameter_confidence": 0.4735798788060263,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s08-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7692307692307693,
+          "algorithm_confidence": 0.7756973807356502,
+          "parameter_confidence": 0.4667587421803598,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s08-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7692307692307693,
+          "algorithm_confidence": 0.7986794710159302,
+          "parameter_confidence": 0.35719066858291626,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s08-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7692307692307693,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.4735798788060263,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s08-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_F12_s9_w1CD127D58-4641-41D3-88CC-E12B7FE77D78",
+      "plate": "20586",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s09.png",
+      "reference": "assets/s09-reference.png",
+      "oracle_f1": 0.8819875776397516,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8679245283018868,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s09-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8301886792452831,
+          "algorithm_confidence": 0.5640399839909063,
+          "parameter_confidence": 0.5312679574652169,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s09-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8301886792452831,
+          "algorithm_confidence": 0.8367283200147678,
+          "parameter_confidence": 0.3750454869027277,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s09-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8301886792452831,
+          "algorithm_confidence": 0.8891968894394482,
+          "parameter_confidence": 0.422327214146745,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s09-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8301886792452831,
+          "algorithm_confidence": 0.7926886081695557,
+          "parameter_confidence": 0.34672558307647705,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s09-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8301886792452831,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3750454869027277,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s09-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_G16_s6_w1C3F175E2-0AF5-401C-AC5C-8E128A237B22",
+      "plate": "20586",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s10.png",
+      "reference": "assets/s10-reference.png",
+      "oracle_f1": 0.8042895442359249,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7899686520376176,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s10-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.7923497267759563,
+          "algorithm_confidence": 0.7463410499766646,
+          "parameter_confidence": 0.5498946614033609,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s10-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7899686520376176,
+          "algorithm_confidence": 0.51570305515717,
+          "parameter_confidence": 0.3049035095393984,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s10-0.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.7923497267759563,
+          "algorithm_confidence": 0.6874072865388844,
+          "parameter_confidence": 0.6917493568837899,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s10-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7848101265822784,
+          "algorithm_confidence": 0.7758936882019043,
+          "parameter_confidence": 0.3461604714393616,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s10-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7899686520376176,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3049035095393984,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s10-0.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_G23_s4_w126F855D5-89CE-432B-9592-684B6E5EEF24",
+      "plate": "20596",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s11.png",
+      "reference": "assets/s11-reference.png",
+      "oracle_f1": 0.8120300751879699,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8029739776951673,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s11-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8029739776951673,
+          "algorithm_confidence": 0.8494056547022163,
+          "parameter_confidence": 0.3374800898695587,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s11-0.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7471698113207547,
+          "algorithm_confidence": 0.7410820791943132,
+          "parameter_confidence": 0.3472850578965146,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s11-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7471698113207547,
+          "algorithm_confidence": 0.671562407303556,
+          "parameter_confidence": 0.40650440728275455,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s11-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7471698113207547,
+          "algorithm_confidence": 0.7784899473190308,
+          "parameter_confidence": 0.3537759482860565,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s11-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7471698113207547,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3472850578965146,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s11-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_H16_s4_w16207B133-B3F5-4C39-87A6-D71359B27581",
+      "plate": "20625",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s12.png",
+      "reference": "assets/s12-reference.png",
+      "oracle_f1": 0.8129032258064516,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7973856209150327,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s12-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7651006711409396,
+          "algorithm_confidence": 0.8518222213171529,
+          "parameter_confidence": 0.40080980557406193,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s12-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7651006711409396,
+          "algorithm_confidence": 0.8666646179848287,
+          "parameter_confidence": 0.4125752538368079,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s12-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7651006711409396,
+          "algorithm_confidence": 0.875774818320333,
+          "parameter_confidence": 0.4798737967117745,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s12-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7651006711409396,
+          "algorithm_confidence": 0.7922767400741577,
+          "parameter_confidence": 0.3529808521270752,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s12-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7651006711409396,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.4125752538368079,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s12-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_H18_s7_w1D78A9181-AF11-4219-9C1E-2DB2684E948E",
+      "plate": "20625",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s13.png",
+      "reference": "assets/s13-reference.png",
+      "oracle_f1": 0.7558139534883721,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7158671586715867,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s13-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7391304347826086,
+          "algorithm_confidence": 0.8494056547022163,
+          "parameter_confidence": 0.2664456214054039,
+          "parameters": {
+            "threshold_scale": 1.2,
+            "min_area": 24
+          },
+          "outline": "assets/s13-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7037037037037037,
+          "algorithm_confidence": 0.746283220687785,
+          "parameter_confidence": 0.31732573658597135,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s13-2.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7037037037037037,
+          "algorithm_confidence": 0.7269003904050314,
+          "parameter_confidence": 0.3842998812019896,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s13-2.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7037037037037037,
+          "algorithm_confidence": 0.7904999256134033,
+          "parameter_confidence": 0.33819353580474854,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s13-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7037037037037037,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.31732573658597135,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s13-2.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_I07_s4_w1F156255A-3842-46FB-ABF2-9D041E523F86",
+      "plate": "20640",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s14.png",
+      "reference": "assets/s14-reference.png",
+      "oracle_f1": 0.839622641509434,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.839622641509434,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s14-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8356807511737089,
+          "algorithm_confidence": 0.8694669572598471,
+          "parameter_confidence": 0.297637374606754,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s14-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8356807511737089,
+          "algorithm_confidence": 0.8478028162886508,
+          "parameter_confidence": 0.373964874837978,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s14-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8356807511737089,
+          "algorithm_confidence": 0.9650856544338136,
+          "parameter_confidence": 0.3903051076874899,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s14-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8356807511737089,
+          "algorithm_confidence": 0.7846665382385254,
+          "parameter_confidence": 0.3529476225376129,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s14-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8356807511737089,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.373964874837978,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s14-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_I12_s1_w18A06F07F-CD8F-4056-B041-3967BE48AD78",
+      "plate": "20596",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s15.png",
+      "reference": "assets/s15-reference.png",
+      "oracle_f1": 0.8658823529411764,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.6898550724637681,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s15-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8658823529411764,
+          "algorithm_confidence": 0.7463410499766646,
+          "parameter_confidence": 0.6147150906363635,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s15-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8658823529411764,
+          "algorithm_confidence": 0.5058069305013727,
+          "parameter_confidence": 0.70005836819432,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s15-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8658823529411764,
+          "algorithm_confidence": 0.7899914265575501,
+          "parameter_confidence": 0.6987824596192492,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s15-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.6468842729970327,
+          "algorithm_confidence": 0.799161970615387,
+          "parameter_confidence": 0.3541700839996338,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s15-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.6468842729970327,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.2858158020058596,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s15-2.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_I17_s6_w1EB7CA00F-DF95-466C-BF8C-6304B6A4974E",
+      "plate": "20625",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s16.png",
+      "reference": "assets/s16-reference.png",
+      "oracle_f1": 0.8072727272727273,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8057553956834532,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s16-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8072727272727273,
+          "algorithm_confidence": 0.866643601186963,
+          "parameter_confidence": 0.23227962426777096,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 48
+          },
+          "outline": "assets/s16-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7985611510791367,
+          "algorithm_confidence": 0.7849649292125996,
+          "parameter_confidence": 0.36586555799386167,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s16-2.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7985611510791367,
+          "algorithm_confidence": 0.7007950894724959,
+          "parameter_confidence": 0.3889737675511449,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s16-2.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7985611510791367,
+          "algorithm_confidence": 0.7987208366394043,
+          "parameter_confidence": 0.3451540172100067,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s16-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7985611510791367,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.36586555799386167,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s16-2.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_I18_s3_w1544C8B7A-E092-4F9D-B8D3-C489638D770F",
+      "plate": "20596",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s17.png",
+      "reference": "assets/s17-reference.png",
+      "oracle_f1": 0.8,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.784452296819788,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s17-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7473309608540926,
+          "algorithm_confidence": 0.8664414579992078,
+          "parameter_confidence": 0.323887527138846,
+          "parameters": {
+            "threshold_scale": 1.2,
+            "min_area": 48
+          },
+          "outline": "assets/s17-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8,
+          "algorithm_confidence": 0.8165227814696884,
+          "parameter_confidence": 0.4189243536396627,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s17-2.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8,
+          "algorithm_confidence": 0.7299569803223861,
+          "parameter_confidence": 0.42019242674399065,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s17-2.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8,
+          "algorithm_confidence": 0.7675185203552246,
+          "parameter_confidence": 0.34590527415275574,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s17-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.4189243536396627,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s17-2.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_J07_s9_w16921AB3C-1E9C-41C5-ADDA-7DE5CBF9CCBB",
+      "plate": "20596",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s18.png",
+      "reference": "assets/s18-reference.png",
+      "oracle_f1": 0.8353808353808354,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7696793002915452,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s18-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8353808353808354,
+          "algorithm_confidence": 0.7463410499766646,
+          "parameter_confidence": 0.608087168239483,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s18-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8353808353808354,
+          "algorithm_confidence": 0.5307973661281283,
+          "parameter_confidence": 0.6969582890027715,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s18-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8353808353808354,
+          "algorithm_confidence": 0.7742145928153532,
+          "parameter_confidence": 0.6880375896700678,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s18-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7349397590361446,
+          "algorithm_confidence": 0.7928591370582581,
+          "parameter_confidence": 0.35210350155830383,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s18-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7349397590361446,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.26595418270997256,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s18-2.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_J20_s1_w1EEE65E52-7AD8-47C7-A286-6E84C5D77953",
+      "plate": "20596",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s19.png",
+      "reference": "assets/s19-reference.png",
+      "oracle_f1": 0.8692307692307693,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8307692307692308,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s19-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8307692307692308,
+          "algorithm_confidence": 0.8664414579992078,
+          "parameter_confidence": 0.26143011263392396,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 48
+          },
+          "outline": "assets/s19-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8692307692307693,
+          "algorithm_confidence": 0.8241094979397273,
+          "parameter_confidence": 0.3456319899980894,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s19-2.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8692307692307693,
+          "algorithm_confidence": 0.8602386737238616,
+          "parameter_confidence": 0.39050505799777546,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s19-2.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8692307692307693,
+          "algorithm_confidence": 0.7966421842575073,
+          "parameter_confidence": 0.3472142219543457,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s19-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8692307692307693,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3456319899980894,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s19-2.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_J20_s5_w15709AA91-01B9-4959-963A-9D1D574D12E4",
+      "plate": "20640",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s20.png",
+      "reference": "assets/s20-reference.png",
+      "oracle_f1": 0.8614232209737828,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8582089552238806,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s20-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8582089552238806,
+          "algorithm_confidence": 0.8692684481671535,
+          "parameter_confidence": 0.4260580899803383,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s20-0.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8181818181818182,
+          "algorithm_confidence": 0.8367498132862609,
+          "parameter_confidence": 0.3992127594620344,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s20-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8181818181818182,
+          "algorithm_confidence": 0.9531151469530864,
+          "parameter_confidence": 0.39223183135969325,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s20-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8181818181818182,
+          "algorithm_confidence": 0.7816552519798279,
+          "parameter_confidence": 0.3466813564300537,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s20-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8181818181818182,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3992127594620344,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s20-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_K01_s3_w1054711D8-52CF-4672-B3A0-EC9EC2E681C4",
+      "plate": "20625",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s21.png",
+      "reference": "assets/s21-reference.png",
+      "oracle_f1": 0.90625,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.90625,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s21-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8958333333333334,
+          "algorithm_confidence": 0.8694669572598471,
+          "parameter_confidence": 0.3608698667646647,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s21-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8958333333333334,
+          "algorithm_confidence": 0.8712461729968457,
+          "parameter_confidence": 0.4296291195888171,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s21-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8958333333333334,
+          "algorithm_confidence": 0.9353482052752367,
+          "parameter_confidence": 0.3928961221637653,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s21-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8958333333333334,
+          "algorithm_confidence": 0.7892353534698486,
+          "parameter_confidence": 0.3428490459918976,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s21-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8958333333333334,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.4296291195888171,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s21-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_K05_s9_w1647AEF60-D7B0-4D83-AFA5-2B05E968468F",
+      "plate": "20625",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s22.png",
+      "reference": "assets/s22-reference.png",
+      "oracle_f1": 0.8253968253968254,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8156862745098039,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s22-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8253968253968254,
+          "algorithm_confidence": 0.8664414579992078,
+          "parameter_confidence": 0.23576665012102022,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s22-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8253968253968254,
+          "algorithm_confidence": 0.8151892609816198,
+          "parameter_confidence": 0.35364118545931855,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s22-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8253968253968254,
+          "algorithm_confidence": 0.8633124029704085,
+          "parameter_confidence": 0.3851433522190144,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s22-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8253968253968254,
+          "algorithm_confidence": 0.8112455010414124,
+          "parameter_confidence": 0.34480276703834534,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s22-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8253968253968254,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.35364118545931855,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s22-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_L03_s2_w1AC4550E2-F824-4A58-9CC5-952AD9ECE76A",
+      "plate": "20640",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s23.png",
+      "reference": "assets/s23-reference.png",
+      "oracle_f1": 0.9026548672566371,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8986784140969163,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s23-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8977777777777778,
+          "algorithm_confidence": 0.8692684481671535,
+          "parameter_confidence": 0.3127322609499402,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s23-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8977777777777778,
+          "algorithm_confidence": 0.833286162703089,
+          "parameter_confidence": 0.3974789694546722,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s23-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8977777777777778,
+          "algorithm_confidence": 0.8958386718747525,
+          "parameter_confidence": 0.3893051242445717,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s23-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8977777777777778,
+          "algorithm_confidence": 0.7755132913589478,
+          "parameter_confidence": 0.3532339334487915,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s23-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8977777777777778,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3974789694546722,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s23-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_L10_s6_w12D12D64C-2639-4CA8-9BB4-99F92C9B7068",
+      "plate": "20586",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s24.png",
+      "reference": "assets/s24-reference.png",
+      "oracle_f1": 0.0,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.0,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s24-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.0,
+          "algorithm_confidence": 0.8423720808523618,
+          "parameter_confidence": 0.6586256726994747,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s24-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.0,
+          "algorithm_confidence": 0.7647763914563113,
+          "parameter_confidence": 0.5598396004106102,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s24-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.0,
+          "algorithm_confidence": 0.8888633796499228,
+          "parameter_confidence": 0.6476303742042073,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s24-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.0,
+          "algorithm_confidence": 0.8308246731758118,
+          "parameter_confidence": 0.36880022287368774,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s24-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.0,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.5598396004106102,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s24-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_L14_s5_w14B42C89E-7650-44AC-9D7B-50BE61EA307E",
+      "plate": "20625",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s25.png",
+      "reference": "assets/s25-reference.png",
+      "oracle_f1": 0.8222996515679443,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8222996515679443,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s25-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7785714285714286,
+          "algorithm_confidence": 0.8664414579992078,
+          "parameter_confidence": 0.3480653783334181,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s25-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7785714285714286,
+          "algorithm_confidence": 0.770417621615696,
+          "parameter_confidence": 0.3598064791523807,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s25-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7785714285714286,
+          "algorithm_confidence": 0.7734920001086291,
+          "parameter_confidence": 0.39207324736819255,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s25-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7785714285714286,
+          "algorithm_confidence": 0.7895998954772949,
+          "parameter_confidence": 0.34226253628730774,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s25-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7785714285714286,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3598064791523807,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s25-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_M12_s7_w193E9BA0F-274A-4EE8-A0F0-6A58471A333A",
+      "plate": "20640",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s26.png",
+      "reference": "assets/s26-reference.png",
+      "oracle_f1": 0.8058252427184466,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7732558139534884,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s26-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8058252427184466,
+          "algorithm_confidence": 0.7463410499766646,
+          "parameter_confidence": 0.5287049126766113,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s26-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7529411764705882,
+          "algorithm_confidence": 0.5146420489812837,
+          "parameter_confidence": 0.27223261608575056,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s26-2.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8058252427184466,
+          "algorithm_confidence": 0.6228054684227659,
+          "parameter_confidence": 0.7061859085632773,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s26-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7529411764705882,
+          "algorithm_confidence": 0.7781508564949036,
+          "parameter_confidence": 0.34873735904693604,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s26-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7529411764705882,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.27223261608575056,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s26-2.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_M20_s3_w15C73A7C7-F81B-4583-AB8F-0A64336AF070",
+      "plate": "20640",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s27.png",
+      "reference": "assets/s27-reference.png",
+      "oracle_f1": 0.8793103448275862,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8347826086956521,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s27-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8793103448275862,
+          "algorithm_confidence": 0.852844038735837,
+          "parameter_confidence": 0.506885630549213,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s27-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8793103448275862,
+          "algorithm_confidence": 0.8411388258025156,
+          "parameter_confidence": 0.49047867161935366,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s27-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8793103448275862,
+          "algorithm_confidence": 0.9577013123830858,
+          "parameter_confidence": 0.4252133084318059,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s27-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8793103448275862,
+          "algorithm_confidence": 0.7960418462753296,
+          "parameter_confidence": 0.3501553237438202,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s27-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8793103448275862,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.49047867161935366,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s27-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_M23_s8_w118BC311D-A998-4161-8256-22839B2421F2",
+      "plate": "20596",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s28.png",
+      "reference": "assets/s28-reference.png",
+      "oracle_f1": 0.8417508417508418,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.831081081081081,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s28-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_watershed",
+          "instance_f1": 0.8390804597701149,
+          "algorithm_confidence": 0.7463410499766646,
+          "parameter_confidence": 0.4908789515779768,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 48
+          },
+          "outline": "assets/s28-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.831081081081081,
+          "algorithm_confidence": 0.654034243953366,
+          "parameter_confidence": 0.32581807214243974,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s28-0.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.815068493150685,
+          "algorithm_confidence": 0.529011003530824,
+          "parameter_confidence": 0.4103510104629465,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s28-2.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.815068493150685,
+          "algorithm_confidence": 0.7645623087882996,
+          "parameter_confidence": 0.3412022590637207,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s28-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.831081081081081,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.32581807214243974,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s28-0.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_N07_s5_w1D30ED7AB-503E-479D-B5BC-B66472568DE2",
+      "plate": "20625",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s29.png",
+      "reference": "assets/s29-reference.png",
+      "oracle_f1": 0.8873239436619719,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8763250883392226,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s29-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8754448398576512,
+          "algorithm_confidence": 0.8664414579992078,
+          "parameter_confidence": 0.20739281718752442,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 48
+          },
+          "outline": "assets/s29-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8469750889679716,
+          "algorithm_confidence": 0.7967173976543781,
+          "parameter_confidence": 0.3243930335328196,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s29-2.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8469750889679716,
+          "algorithm_confidence": 0.8990547041175758,
+          "parameter_confidence": 0.3753628162694187,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s29-2.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8469750889679716,
+          "algorithm_confidence": 0.7980167269706726,
+          "parameter_confidence": 0.3597942888736725,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s29-2.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8469750889679716,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3243930335328196,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s29-2.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_N15_s8_w16DBEFA45-FE5A-4233-A1B9-89CA8CF81FB8",
+      "plate": "20640",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s30.png",
+      "reference": "assets/s30-reference.png",
+      "oracle_f1": 0.9253731343283582,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9253731343283582,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s30-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.9253731343283582,
+          "algorithm_confidence": 0.8580975074694193,
+          "parameter_confidence": 0.30335649181645213,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s30-0.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8955223880597015,
+          "algorithm_confidence": 0.7918872738211669,
+          "parameter_confidence": 0.3783277934467493,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s30-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8955223880597015,
+          "algorithm_confidence": 0.7112106007763512,
+          "parameter_confidence": 0.3663498786564907,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s30-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8955223880597015,
+          "algorithm_confidence": 0.7873476147651672,
+          "parameter_confidence": 0.33641499280929565,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s30-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.8955223880597015,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3783277934467493,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s30-1.png"
+        }
+      }
+    },
+    {
+      "id": "IXMtest_O15_s6_w1A4844AB3-6D66-4B9A-8212-758E061C349F",
+      "plate": "20586",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/s31.png",
+      "reference": "assets/s31-reference.png",
+      "oracle_f1": 0.7241379310344828,
+      "choices": {
+        "fixed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.6551724137931034,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 1.0,
+          "parameters": {
+            "threshold_scale": 1.0,
+            "min_area": 24
+          },
+          "outline": "assets/s31-0.png"
+        },
+        "lightgbm": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7241379310344828,
+          "algorithm_confidence": 0.722966263409714,
+          "parameter_confidence": 0.2947394191665408,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s31-1.png"
+        },
+        "catboost": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7241379310344828,
+          "algorithm_confidence": 0.7200900574270619,
+          "parameter_confidence": 0.3601396483631806,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s31-1.png"
+        },
+        "tabpfn": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7241379310344828,
+          "algorithm_confidence": 0.5511334474232241,
+          "parameter_confidence": 0.4724770661170056,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s31-1.png"
+        },
+        "kev3": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7241379310344828,
+          "algorithm_confidence": 0.7667715549468994,
+          "parameter_confidence": 0.34370824694633484,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s31-1.png"
+        },
+        "composed": {
+          "algorithm": "otsu_components",
+          "instance_f1": 0.7241379310344828,
+          "algorithm_confidence": 1.0,
+          "parameter_confidence": 0.3601396483631806,
+          "parameters": {
+            "threshold_scale": 0.8,
+            "min_area": 24
+          },
+          "outline": "assets/s31-1.png"
+        }
+      }
+    }
+  ],
+  "focus": [
+    {
+      "id": "z00-d03",
+      "well": "d03",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q00.png",
+      "source_sha256": "fdf84524a2c50debb3cdacaf7187cf2430a2df62acb78f12df6e7f0c4c7892fe",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.9533581458460196
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999999988641367
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5536030530929565
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z07-d03",
+      "well": "d03",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q01.png",
+      "source_sha256": "ba2b1c54c60d44bcf33a419b70f836a7d18568b640296b27b329cad650abe9cf",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.9394712796631732
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999985866727022
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5462603569030762
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z16-d03",
+      "well": "d03",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q02.png",
+      "source_sha256": "ee37f3a807949f3413ad879931edf786f89af25d3dedeae829169fb3d54ce438",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9465190609602099
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999989473499
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6072590947151184
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-d03",
+      "well": "d03",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q03.png",
+      "source_sha256": "53c486475df5d46da12d918040be03a164d83fc3a15570364429dcec02e98837",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9230383399735052
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.999999855086062
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5752050280570984
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z00-e20",
+      "well": "e20",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q04.png",
+      "source_sha256": "77ffc61ee7dd7c14903c7ece05642d60d063f09506c75f6d3358bb41ef599adc",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533144
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.8736744394983598
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999999870307245
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6004748344421387
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533144
+        }
+      }
+    },
+    {
+      "id": "z07-e20",
+      "well": "e20",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q05.png",
+      "source_sha256": "3a81e11bc8208ca4f23c4bd6a76f28465636e9130d1490eeb0e014f734741165",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.654425734973246
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9994732427740427
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.602095365524292
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        }
+      }
+    },
+    {
+      "id": "z16-e20",
+      "well": "e20",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q06.png",
+      "source_sha256": "6444f8aa77608783ee23747a8e0e3c30651c41900ce21209afa0c931c4f601cd",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9328013388813473
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999924940307
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5623412132263184
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-e20",
+      "well": "e20",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q07.png",
+      "source_sha256": "f6399117cee6cb1b90fb95159d09485d54602838d2feeafa7a4a2ec862a3c432",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.925390289220633
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999972859171543
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5408447980880737
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z00-e21",
+      "well": "e21",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q08.png",
+      "source_sha256": "62b60ec4cdc01be96bcd10919d46d94379117cc7e9fa2fa837821444779fc387",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533144
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.8539509409614775
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999997435100416
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5973923802375793
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533144
+        }
+      }
+    },
+    {
+      "id": "z07-e21",
+      "well": "e21",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q09.png",
+      "source_sha256": "863cf40c58a509b46a2159eeb6bd382d088eed1f43dd89a8904a3ed8ffe8ace1",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785074
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.5149512346961379
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9970936328719047
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5963174700737
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785074
+        }
+      }
+    },
+    {
+      "id": "z16-e21",
+      "well": "e21",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q10.png",
+      "source_sha256": "69c82bbfc8487e2a749193f1cb049e8e4a3f0f1959363908ab78cbd885f6193e",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9534368447131095
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999782145018
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6018828749656677
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-e21",
+      "well": "e21",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q11.png",
+      "source_sha256": "416543dfaf177c92a4aca10e6cfae5329fc0a98b3098d7f28923b6ab2e4df318",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9296717100074151
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999991097297136
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5921196937561035
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z00-f03",
+      "well": "f03",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q12.png",
+      "source_sha256": "e70509999d4618cc6d6415433837e66670cc09b898b6c7665d0bb7e5068e55d6",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.9647817263179426
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999999998982493
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5187543630599976
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z07-f03",
+      "well": "f03",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q13.png",
+      "source_sha256": "7b6f66b0030a53485bca0104495684a08488d11b106f95534930b91620c1a694",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.8988332272564105
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999993712775872
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5604376792907715
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z16-f03",
+      "well": "f03",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q14.png",
+      "source_sha256": "f9f7ff15978ddbd8dca8eeec8c6fa3c57e706ee728a2f981d5837ec5c2a310cc",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9435070954835573
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.999999978306548
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.575186014175415
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-f03",
+      "well": "f03",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q15.png",
+      "source_sha256": "d7253b2ebfc0d210a48f5555d7f951c65307a00b9bd09ecf89d545554b9af718",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.7062940881531495
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9996112031074063
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5338873267173767
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z00-f22",
+      "well": "f22",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q16.png",
+      "source_sha256": "32b77ae4856f0baa06ac84d0fa7c818e71c1b0d3906555f715729865d79b3a06",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.9604958016160768
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999999824391766
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5304250717163086
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z07-f22",
+      "well": "f22",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q17.png",
+      "source_sha256": "a9aad73d89a59fa8f3cc383365aca67da98f623742cb6668c61910b4acc9fda9",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.7479234399526693
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.999999245281295
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6092957854270935
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        }
+      }
+    },
+    {
+      "id": "z16-f22",
+      "well": "f22",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q18.png",
+      "source_sha256": "4659ab81d8b03c3666c3f0e83225dbf55fc1f139350a3cf2f336b464fa04a003",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.955097447788952
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999758087181
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5992236137390137
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-f22",
+      "well": "f22",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q19.png",
+      "source_sha256": "4e622126725cbb239fb807a1bb5dd25756a0f4969222ee0e2cd3222a22df5bc7",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9658003841704416
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999999638554
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6283233761787415
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z00-h12",
+      "well": "h12",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q20.png",
+      "source_sha256": "656b29d6ea5cd30b83aa233e1c2b09b7cc25b2da959a924f5e668d0a1eb652d5",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.962270560772304
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999999995141744
+        },
+        "kev3": {
+          "choice": "out_of_focus",
+          "confidence": 0.5068578720092773
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z07-h12",
+      "well": "h12",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q21.png",
+      "source_sha256": "a94e2a40b04ce9545656e80a1f59181773b6035722eeda3887ca1f9221a5c8c2",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.8127738326725598
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9998287561543197
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5887067914009094
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        }
+      }
+    },
+    {
+      "id": "z16-h12",
+      "well": "h12",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q22.png",
+      "source_sha256": "3738c737e00315c8a9e277e89ddfa952ac1a1ffb2c28c6add0cd07999f89ffdd",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9666232025645632
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999999814514
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5692112445831299
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-h12",
+      "well": "h12",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q23.png",
+      "source_sha256": "ed52a39a43ead002de37de14005d601981eed8b62d69af7bf870ea5bb7380284",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9492298101848209
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999758478111
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6507622599601746
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z00-h23",
+      "well": "h23",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q24.png",
+      "source_sha256": "9bd8efaaafaf14ca20e2ec59fcee9e47c5811a7c39aea3f3c3f917ce300013d0",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.9562320472023933
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999999994175506
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5637980699539185
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z07-h23",
+      "well": "h23",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q25.png",
+      "source_sha256": "4df6156d74957fda3f9162d2af34ca5d5de4bccf3cc5fafe5d4ce942095f7b4a",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.6860032394782886
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999526598796186
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.555094838142395
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        }
+      }
+    },
+    {
+      "id": "z16-h23",
+      "well": "h23",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q26.png",
+      "source_sha256": "fe0bcb155fec44cdf0fd614a0ac806a24d4f21d7b588724e2ff2fa2a30c81624",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9304083532284116
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999977083055
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6242920160293579
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-h23",
+      "well": "h23",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q27.png",
+      "source_sha256": "057c1d12e08e5db7a88c9a38850ac7864d9d69f0b2794df97e5f0e6f358c97ba",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785074
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.8456197957614477
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9998731496774137
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6148654222488403
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785074
+        }
+      }
+    },
+    {
+      "id": "z00-i08",
+      "well": "i08",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q28.png",
+      "source_sha256": "69339bc070862706eab73247db533185af3ac9803563a799832133b83cf58777",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.8472328559513037
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999997878883565
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.531679630279541
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z07-i08",
+      "well": "i08",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q29.png",
+      "source_sha256": "4ca3b7866d0ad13b8fd3ea9a1e99320eb8a181fe35000ace8678a9ca1662b5a1",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.7051980928395567
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9912287992706335
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5788785815238953
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z16-i08",
+      "well": "i08",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q30.png",
+      "source_sha256": "c27b1bf011e26bf58949ef042a69e2695862b360dfbeb00d360c0753a7c0d020",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9085050453448912
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999975947897121
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5730764865875244
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-i08",
+      "well": "i08",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q31.png",
+      "source_sha256": "369d5f538b8ab442bbbe7cbae92aed051ed582fd15192a3e719b84d0f995d157",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.8392344996106293
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9998783489952925
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5484191179275513
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z00-j08",
+      "well": "j08",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q32.png",
+      "source_sha256": "51ce7160ea5475cebef48d04738c2f9fc2217663cb4032282029b63441bbe765",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.9430320326968854
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999999995222388
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5522695183753967
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z07-j08",
+      "well": "j08",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q33.png",
+      "source_sha256": "79dc3879a73b6cbd70109cf1e0e64aa4dfa50da18aa97ca9f2b3c684c664e86c",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.6841273161236846
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999608821434545
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5761393308639526
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        }
+      }
+    },
+    {
+      "id": "z16-j08",
+      "well": "j08",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q34.png",
+      "source_sha256": "0ea1f3e5ab9514addb025b8a3fa811996abd1770fe6f47704df2dffa35d8c859",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9628734926957109
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999999647182
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6046109199523926
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-j08",
+      "well": "j08",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q35.png",
+      "source_sha256": "105d7431a71df8845ebc0686b52e0baff4a9d24275b172bcdee676e7f2e0eafb",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9278052215156153
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999968957828343
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6138870120048523
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z00-j10",
+      "well": "j10",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q36.png",
+      "source_sha256": "332b72725d05f877a0c9a45ab2e0a668c53136e521069610c4c5b194318437d2",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.9520517779875468
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999999991508859
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5033572316169739
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z07-j10",
+      "well": "j10",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q37.png",
+      "source_sha256": "f158eeec87b9c8583bb8d8e2bb9e0f500a534f8c955f15f6a9de8b411b1b0a95",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.6687225669696446
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9971854124787426
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5355316400527954
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        }
+      }
+    },
+    {
+      "id": "z16-j10",
+      "well": "j10",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q38.png",
+      "source_sha256": "e3abab5e4b2f3b77cf555dd0acc76a81ea13b035cffdae4a2f9619b3c119cf18",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9431730640905164
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999985940398
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.624585747718811
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-j10",
+      "well": "j10",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q39.png",
+      "source_sha256": "72f27a2ac68f94204252187ff9bda54f91f2055bc59cc19367db6cd6c580a464",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9411307418979188
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999998153357793
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5910325050354004
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z00-j12",
+      "well": "j12",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q40.png",
+      "source_sha256": "3509f9bee103925380eef099f6ff5ec6b0442b50b4af3ca740d2255797517a9c",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.9604958016160768
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999999997827443
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5498123168945312
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z07-j12",
+      "well": "j12",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q41.png",
+      "source_sha256": "41f8fe74b8a369907727c0ffc15bed22723e9df56c7b597ff0e50c5885acc17b",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.8137177016616711
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9998913896183038
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.596196174621582
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9698314681785071
+        }
+      }
+    },
+    {
+      "id": "z16-j12",
+      "well": "j12",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q42.png",
+      "source_sha256": "720fa3575b9df28eeb578814a80f1ebb528d44130a7d22054735d356ec05d118",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9522907196437432
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999997808474
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.595173716545105
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-j12",
+      "well": "j12",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q43.png",
+      "source_sha256": "2e79a61a87d19f5a01c5a77ff030274977c0a711806c806083e9fff95c8b2e6c",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9469067297706897
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999983114123
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.579517126083374
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z00-n04",
+      "well": "n04",
+      "plane": 0,
+      "reference": "out_of_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q44.png",
+      "source_sha256": "f4efd8d54b4d86f1ebf0ca61f9173a8d8fd1d5af9541ad8c62ba131fbf9e7907",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.9587011587900863
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999999998871283
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.560718297958374
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z07-n04",
+      "well": "n04",
+      "plane": 7,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q45.png",
+      "source_sha256": "a3b62f9e6baa88750c0f00c10df282742ae49de494923fb3ab924007734c23d7",
+      "choices": {
+        "fixed": {
+          "choice": "out_of_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "out_of_focus",
+          "confidence": 0.8935370079385918
+        },
+        "tabpfn": {
+          "choice": "out_of_focus",
+          "confidence": 0.9999927654805351
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5538299679756165
+        },
+        "composed": {
+          "choice": "out_of_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z16-n04",
+      "well": "n04",
+      "plane": 16,
+      "reference": "in_focus",
+      "condition": "train_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q46.png",
+      "source_sha256": "4d83aed37f7dba6b20b2788eced7cf72053716f795caf688e97b4749fd373bf5",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.9526327890772754
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999999581486
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.6233120560646057
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    },
+    {
+      "id": "z24-n04",
+      "well": "n04",
+      "plane": 24,
+      "reference": "out_of_focus",
+      "condition": "held_out_z",
+      "size": [
+        480,
+        359
+      ],
+      "image": "assets/q47.png",
+      "source_sha256": "c9f88a99e5d41cc893a00785c77bd0b8f2d0820be93392a59ed269639adf7692",
+      "choices": {
+        "fixed": {
+          "choice": "in_focus",
+          "confidence": 1.0
+        },
+        "lightgbm": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        },
+        "catboost": {
+          "choice": "in_focus",
+          "confidence": 0.943588946420458
+        },
+        "tabpfn": {
+          "choice": "in_focus",
+          "confidence": 0.9999999376263088
+        },
+        "kev3": {
+          "choice": "in_focus",
+          "confidence": 0.5960166454315186
+        },
+        "composed": {
+          "choice": "in_focus",
+          "confidence": 0.9951091126533145
+        }
+      }
+    }
+  ],
+  "assets": {
+    "assets/q00.png": "0f2030ff89d6c1092462e04e61f702c2e8d25746e8cf2dec8851852cbd908b17",
+    "assets/q01.png": "f0cf1f3e51c22001e4f6eb43b1cb21426a7ab7e227be61a8c3bfd8143683313b",
+    "assets/q02.png": "3001db41724dded356b5cabfcb47e66f9769d1d1a37fbf55e1b3bf20da04d949",
+    "assets/q03.png": "b9147531083859fc770c051ed410604c4747ed0539c6b3bfe5918b7c00eb56fb",
+    "assets/q04.png": "092d562861514477341629d7c4939853e0d0c6a317870fb75c17d0704e443388",
+    "assets/q05.png": "04465cf38df7ff6cfbbd15e64bb37b7166694b71c848579c25f768494cbf6eed",
+    "assets/q06.png": "c880aaaa4b4a2177f5c61085353605ea9ead21a5a86256391a83ab4c852dfe91",
+    "assets/q07.png": "2f1d7f9f593092bacab218c1098f8db42786550e3962e3cad111b543fa6cf162",
+    "assets/q08.png": "732fbba9b1bb041302baa4ef12d238c760a6510bd9bdfe146d19c5329a0177e3",
+    "assets/q09.png": "df95d61881cb963285398888dc7300c1eeb8014be9c3a7a89baebf1e314233d9",
+    "assets/q10.png": "6387f7aa0a86039faf7080443cdfe6dd6809b34316b05d2d1395411d17209b28",
+    "assets/q11.png": "38cd3adb6be75cb08b1c3079166ca5fef803d1ca7308bbb36a55f65e6e20f14b",
+    "assets/q12.png": "f80533411ffc069d312f411be9f890a214f44af053968b77fa85522b557cc5f2",
+    "assets/q13.png": "a0b9b0c5f2cc2ba35ebae185a7bd7a5fd423bf47721f5ebe31e3b88ab8469569",
+    "assets/q14.png": "e38054318112ac53c3c73d973df3c7486e4c68bcfd6585049e4c61a00dae9a45",
+    "assets/q15.png": "80fcaf0ce5e854abfc9bd5009c1589422e94b75c223d6489f7c3f662589064ec",
+    "assets/q16.png": "8ca31eb1c2431da7430acd10e833a78ee56f2fcf9f73a31b0849a5b1a2b2ae53",
+    "assets/q17.png": "54e94bbd2f16d2737f6f0084bcfcaba4f2bba44bd45180de215ca23f1bce8f45",
+    "assets/q18.png": "600dfc92e411ab09ea6e9d4cd1f86fb1c17b1b5aba3a8d5111b3c5a4828ee414",
+    "assets/q19.png": "880543ad3b696f9598c71f73b22ffa10b06dd13cdee7f2fa0a5b2140f68cacb9",
+    "assets/q20.png": "724a16dd153fd342a8b12adef3b616fb1130b547b6a043a55092c7ed50f44f7b",
+    "assets/q21.png": "c7f78b56eb95fa8531e9158b4050f437031721910b2c491acb66eea89edf5427",
+    "assets/q22.png": "5514e45fa0528e828c7ca74e2cbb543ef5560c056688ada2c263a26ecdb8b8c8",
+    "assets/q23.png": "0b11ecba455fa71ec12460e2b7d6993452b80a85e5abeabe439b6880c2aa0330",
+    "assets/q24.png": "d9ee3e31b1f448a6334b4e7fb8b067a070345f3b56c09333c8eff619cb3c15a2",
+    "assets/q25.png": "1640294e9b874f9d6de31384ab88e0fdc78537023d17fcd5a7b49d3a6ea0ad6c",
+    "assets/q26.png": "7634d2a076bf6389a898f64708382c69662247b332b74473a03a8fe28cbbb18a",
+    "assets/q27.png": "ecb3da08a356d02f6ac43e483ecfcfcbe363ba87e97a8bdd795bba9679c53163",
+    "assets/q28.png": "fb0ffa5666d262597eb7636cf0ef7ba3fdfcc3ea0d24806a83c28ce32deec72e",
+    "assets/q29.png": "8e7ac105c9e1159943ed8cb1f785821a8ccff35ea825c1e3b65b679a413910c7",
+    "assets/q30.png": "c56ff4d607451aaa96692b7ae256fdaa5480b05c47feb665c445e447d5e18e9f",
+    "assets/q31.png": "1bdff1ef109f0ee68750c98ad01168354052a705e9f00c7a47629811a24c80d9",
+    "assets/q32.png": "9245c4bdf472e7d3f65ccda222ef2b8d389d0ef0fc959511a0eb4891027feb77",
+    "assets/q33.png": "1997fd7061a09d545c40a89f321d60786003cdfab455cadb5088f740f33416a5",
+    "assets/q34.png": "d50c09ed69e30e7aa7625dba341bb805c4c12a33e098f28e0990d6a900df9388",
+    "assets/q35.png": "1e77224266b7fcc9dd9038a876bd85177509f832720b459369b4a607494704ca",
+    "assets/q36.png": "e6048e47b59bc2195a8b0aa77d3c16f27d4fef17254dd7fad0e33a10d237e08b",
+    "assets/q37.png": "fe59dc93634820e42605dd4c2ce89f5034ce8caaa5a7b1d706244cf4871f914f",
+    "assets/q38.png": "e4bbf1c7c965a45a44cca70d6f1c5102b8c3f80af32f5b34daf5e845ecb04fcd",
+    "assets/q39.png": "55e13ed65ee1e2b2ec4db3ad9473128e99cc9686049ee3214366c8fc7db9cc72",
+    "assets/q40.png": "47bc30f8591253e94101b08706823a4b78b43d75754443b761d23955bbae5bb9",
+    "assets/q41.png": "ebed230666ddae65309b16d5bab58759b2bac1f93740033f97c8a18fa1114932",
+    "assets/q42.png": "10d8e105efd39926495664f80b95e08ecebdaa8be099d8ceac3399925536f35e",
+    "assets/q43.png": "b0caa26a158c473dfb856302dec2ba6cb3d8a5d4b1ee92abcaf053bf065d6a65",
+    "assets/q44.png": "1e8897fbb148514cb1c3888b3948a48fd2d0544aebfce247ab4ee91a5ff408fa",
+    "assets/q45.png": "52e43609380242bedba44985a0b2fb67bfac5db39a0b90d24c18e207bb6a9db8",
+    "assets/q46.png": "7f4899b90fb83c9bb80d84caa435f3c7b363adcf335aefbe8fd3f76a524c7ae0",
+    "assets/q47.png": "402a9ce7cb4ee86b190f80ab9c75cc7f6b21e931c69b663cf7eb2db452d3140b",
+    "assets/s00-0.png": "edc3d6817af319195e2dfb89852f267999f83bfe25549f785ba9b6dbaba997f0",
+    "assets/s00-1.png": "d50accf76452a7a4e407668e4a6523e4ea7a082235107383ac906a23317ddc67",
+    "assets/s00-2.png": "c22d65ec1545c6846a81312728be111b35ec0ebc3becda3352b22480523c89ce",
+    "assets/s00-reference.png": "3ea234bdc6992c2d82f05475e723dfb23c23388ec9bea19da9f5df8b6f36ac58",
+    "assets/s00.png": "7ab85c8b47ac125bb2e220fbf843e88000e5b2bcb6b298d3348f8ce365207115",
+    "assets/s01-0.png": "f9ae886a1c3a6dd86b88a81b040d13354b511c70f3ec5c03d03a5c67502e5ef9",
+    "assets/s01-1.png": "c0a28e7010b51a09b1cabb41ac999b509d7993ae85d0baf3429b2854194da9ec",
+    "assets/s01-reference.png": "538bb3c3d5578e18c0b7ac276c4d25fee81ad8f03c985fb47d68a51047e128ac",
+    "assets/s01.png": "90036c81b0e4bca0b95966f5ab2ca6c765b51813d5531ed953190fb1cd0a14e3",
+    "assets/s02-0.png": "935c2d4f1b8cb926b5093c8d65b6b0f2b0c5fbf106f0b99e9eb28ebacd424122",
+    "assets/s02-1.png": "23f7fbd92ee5fcb478fad0c81f6fff63f52be42e1126515b39f1e0fabd1d3d4b",
+    "assets/s02-reference.png": "8aeddaab3e32c504c756cebd32d2da7041ebf500ca5e3d10e73f1ee5c889b235",
+    "assets/s02.png": "1b62c83fb1e60a5d6ce5fd0638334e1efffe89b339df08ebde2396b2cc9f53bb",
+    "assets/s03-0.png": "d99c6a89a3764f493efef2efcd20643814bf9a6b32907aa853bb45421ea666ec",
+    "assets/s03-1.png": "875c9bc378a322c3b6d4cee0909f00b7551683ac2db8ed66282f51cf1740e3fe",
+    "assets/s03-2.png": "18d71e73689d287d50fc3e07ade5fe9a0d21ff92d74263ffcc1ef72975fb44da",
+    "assets/s03-reference.png": "16141f8985efe1161bac1dc33c0ff2f83a0f3bed32120842189c13d7dbb646f6",
+    "assets/s03.png": "a84ab20cd2b0523aa4c9b71102dc3e91b1b6ef0f4fa7c21cdcd89d7b7f18f456",
+    "assets/s04-0.png": "3e9be2a4d8c40e98c53bc90d8c6a32e44b2ac94e54ea191e7b5ff22e2a2d9417",
+    "assets/s04-1.png": "781e3454352898ffa154bbdc5ff66e706e668d4a0b9bd79ced6b1b600f88ed31",
+    "assets/s04-reference.png": "d726d4811bcb270be2af4cc8114e7d03d60e892b00252085f9e09a4fbe6c3f8b",
+    "assets/s04.png": "0783ed8786fc34c241f1e114c9839c7885e80d6b9fe8d0a21aa0059cd329a77c",
+    "assets/s05-0.png": "3b62df9a17983ae2c3a1840fb7a08e6d9c87817cf103db950b479727e2b3c68f",
+    "assets/s05-1.png": "fdabb33d3e862e64da21238a97952c1d4e0b57f365d1aa48717cf2ad1cb5fa0c",
+    "assets/s05-reference.png": "075b979257a24b635a4c2fb461cffcf283d81809c013bbc3c6f22efa50207028",
+    "assets/s05.png": "cf170d564d888fd82380ea65ad3478da533cfe86a391df70d53da160cae756a0",
+    "assets/s06-0.png": "67efe0aceba06d4af537376fdbf32ca5ad1dae3886f24361024ad75c44e1fa7a",
+    "assets/s06-1.png": "486cbc0eb0dd723b4bed4bd5de8186bad6802baffcd3e5cae50c331832e92b82",
+    "assets/s06-reference.png": "2a49f19aed1d225f97ecf960a79e9616108110f684fb74f4582c705a5a1d9dd1",
+    "assets/s06.png": "f58a722ea7884d6972fb54df1c5379fdf8a00c1558cc5a3f39767b59832511d2",
+    "assets/s07-0.png": "d5413a62eb944ee58621d8ebaa4d49736fbe4792a0fd33da3ca316fd96012cef",
+    "assets/s07-1.png": "838f119e27beed3b12f4061da930a52182462cc62e5fe59fcb07a4bb7fb2292f",
+    "assets/s07-reference.png": "a526a8411c4d0a6ef46b9b90eb96415430672d954d78e106b92974cb89951f6f",
+    "assets/s07.png": "a7bef16f178d280570e10dbd7ace44a628a2bced478b939d15a7c77f9c2d0fc3",
+    "assets/s08-0.png": "a8fb5aeb7c93ae9453a7057857f4ef18e0e3390f29ef74d61576251badbce8b5",
+    "assets/s08-1.png": "e295c125042aa7db59adfe09afa5662814400fd303f8a5f0a6e43cccd5667359",
+    "assets/s08-reference.png": "ab9281e89a43407ac433736e8cde8b223f9919b9e7acae150e6e5f6752f8988b",
+    "assets/s08.png": "a423acad525d6e1f40d9d694061ad02bfdbeeb86d8c017c96d13e0d7ab21c9f8",
+    "assets/s09-0.png": "361414ca7ee0ea4dc57a8e07a8827524d9e5fb317aa5ef7d9d2d0740eaa5d4db",
+    "assets/s09-1.png": "2b021ba96526edc4b9f710da903f0577b16857ebbd7cb8b0f212848c41ff1c9a",
+    "assets/s09-reference.png": "833f401e2e72651a4c841ac94b3e5f1c5787a8550d2baf2af2a97bed81ed7ec9",
+    "assets/s09.png": "fa7ed8ad3961080ad1d359dcf300dc5ab19034f962ab60237a041c9ec12bbe90",
+    "assets/s10-0.png": "d9a04e2b7aca57c330cd02ac7edc8f831712fdd190d5c5e46b35933a09f5e48e",
+    "assets/s10-1.png": "76b070a72986270ef2eab786f284ee82c9afac4e71de57a0b0d5ce5559967dda",
+    "assets/s10-2.png": "f6a0ddecd5e1610cd3b725743560199bcd5abe5fd602d30c65cfc5e754da15f1",
+    "assets/s10-reference.png": "89141d5ed10e54ecdbbce47163311fcfc9157f8047100fc95458e149ad999b26",
+    "assets/s10.png": "046101b6ed89b4487a96c53dbba78176c3e1cc2b43914a8871d270dee116a0f2",
+    "assets/s11-0.png": "df261ae8fea66244b92bb65a74588e0f54ed6c0d8483c38a551bb7c56caa02f2",
+    "assets/s11-1.png": "b9ee4cf59affad5da7adbce23ddcee8e8d08598684c9914d27b99af59cf5c1c7",
+    "assets/s11-reference.png": "1938a0dddc39045a25ae35470eafec6a636b1aa308f8bf1970b01c092554d585",
+    "assets/s11.png": "91fbfc92cf470892d04900a4c801c701e79d73dc4f65a42b14624737c2f0311a",
+    "assets/s12-0.png": "4d3c634ea412a4c38ca77b1283960139ce00c5686b392720b76a2142dbb78ef0",
+    "assets/s12-1.png": "9953fd3bba3060b49bc6856c5a20e7d0abd8e3c521a0eba0adabba277f5e34ab",
+    "assets/s12-reference.png": "2c2336b0e1417102d87b484bae21b5897ba7088bc0bcba1ea056228fc956ceeb",
+    "assets/s12.png": "8fa40b2f48883779c40140e35dd9b4a2802cff032003b2e8940f7d77c3aed287",
+    "assets/s13-0.png": "5db5d35f2a9cf5f9915cd1eea4289ad2fffb47c00b6c30afbba842de231c6855",
+    "assets/s13-1.png": "289816af0c351d45e226ecc250e21595d8410efb6769002d33a6413a693b6cb4",
+    "assets/s13-2.png": "6a6eb6217290f291a18c2b92bd9a0928b740a1d4c0f9191cfb7ccab68641bd78",
+    "assets/s13-reference.png": "c23deda12174478a6046b9a5f8eda1b52b12b04d44afbbdd5cff58b5ea8ca2a1",
+    "assets/s13.png": "4dfffa02ec4c76cbbcc198da1819b9425afa10da809907a8a4390e2e5a04aa35",
+    "assets/s14-0.png": "f672577127025809f606656dbec39522c18baec5b298a7906b25b218233cab38",
+    "assets/s14-1.png": "e9a5c4b46f66e30d809a02d6249e0685a4d4a8cc6d101fc15690d61cb1bc6381",
+    "assets/s14-reference.png": "40278a6f8e304bfc6dce65f95491f1a0bda6291ef1234c3fa1a6c8096f114f58",
+    "assets/s14.png": "35c263e2ef5c5e22a5181fb67d516c9a322d894497f0f3102908fcf288b36e0b",
+    "assets/s15-0.png": "0311556d8e32280ac96388e941f1505796de556642abd1fd6e061f0c3d16dc3f",
+    "assets/s15-1.png": "0520283494d072805b56c4743789d98232b20bf3d018f84336f7c202d8a21cd2",
+    "assets/s15-2.png": "12d0a846cb4e7bc39b4311cb85f001ae58bc495de328f10042fea1e7e573895f",
+    "assets/s15-reference.png": "ee3eb3d32e960c02510e712ac34ccdd6f04919355e224e76563762221ea81965",
+    "assets/s15.png": "5e354f81edf7998623b92406a04bece6588d64f1dc8978e195962921dff56e83",
+    "assets/s16-0.png": "17dc3e9f0ea0a0f2c46020080c307b9351c19fa5fc75cf0583366015cd81aca5",
+    "assets/s16-1.png": "11824ef67fd74ffa10826549f69adc48cc6a5157ae60afcc0571ddc43a7b7995",
+    "assets/s16-2.png": "5701ab2b565fda513476b7194f9ddb98bcb528e17c9f2a245e91b9c1c698447e",
+    "assets/s16-reference.png": "7d6060ebce0d2884778de6d1d02127737f7c68eb0b8ab3b5d8b7879251e408a4",
+    "assets/s16.png": "93bc6d65e68b1f603f557681b7b9a363dc9959dea54b26fe0e3e976022ee73a5",
+    "assets/s17-0.png": "b9c1aff2dad9df5ff3c90a12e6eaa35dd44eb3c0bf40e0026ee48de6cb91ba27",
+    "assets/s17-1.png": "d5cd767983f55f1929206ef729cebec589cec888e636aad0a154efee0c1abf63",
+    "assets/s17-2.png": "b8339202c09067bf3e89e118d9288bf294cd6057b7671ddbc3546c47d69797a5",
+    "assets/s17-reference.png": "f26b74b9b3aaf11db28ac7f9daa726035b14e513ba20a63f9b64263865729649",
+    "assets/s17.png": "d6ff9f55602bb3058e07b22464c02eab8e67e2bec7ade289f222944aee3d7a6a",
+    "assets/s18-0.png": "9fe6039043a904f2a4471a73e5c9caca41b39125251277663bc0e2b9520c62a9",
+    "assets/s18-1.png": "d34ec0972a3db6c6821320cb041b403d65d42302891e6307686a55476effef0f",
+    "assets/s18-2.png": "b89296e32a3ea88fd06e90d8f79720f81eb7299f472fe6e8bb9be3c324a72f7a",
+    "assets/s18-reference.png": "a9191ba24bc059e4beb1812de567a79bf0603e2985348d8fbf46fd1b314a8c05",
+    "assets/s18.png": "b12ca6823afcefb1b9a26366c7ae2313140cfe7e9bba0b93b39b0fbe7aa13ea7",
+    "assets/s19-0.png": "f412ef9546b2dc6c54b2e7c295ebdacb638f9911810f72145be2bfc898c92f92",
+    "assets/s19-1.png": "f412ef9546b2dc6c54b2e7c295ebdacb638f9911810f72145be2bfc898c92f92",
+    "assets/s19-2.png": "1fd308f98d448aa47e87b9485eae60deaa2e566ea99854d348986cc4febd0ed8",
+    "assets/s19-reference.png": "7ea5866344cbbe2dd55fe777e9a6c6320e0b0d40da13f1eded5b5bc6f5b61136",
+    "assets/s19.png": "9db2a5b87423a79da0c06dc272418d7aa5edf5d832791dffd59da13bc175267f",
+    "assets/s20-0.png": "254a2a437aa7c12296e0297066389e7fc047614f7a28f8b9d9a7deec375d4eca",
+    "assets/s20-1.png": "122264ab65cfb7cdadc351776ae004a8c94247c0d571cce8b063671fc7ea432b",
+    "assets/s20-reference.png": "50dfc2d20e2cb8f87c6fa6b6a4c44bee41b30f39748cb239a3a95a72ae2672f2",
+    "assets/s20.png": "3f8761b0ab381be1729950db8c40dca03010876ed5ece8c5b64c165da4310ce7",
+    "assets/s21-0.png": "8b57376d6c11672b730698046cc309c2e8a720d818db8d50def05cc2dcb43e2e",
+    "assets/s21-1.png": "6e11769f91bd7788f6357c34732eec939142b3a66e6b7e469a73a960890675c4",
+    "assets/s21-reference.png": "7db953a04579f67a358e8754a6eb3d4c615a02e0ad954fc8719526139dacd9c2",
+    "assets/s21.png": "4ffdf5719a7f542d37f2d9ddce1627d0db75eabef70c863df93032f12b63a79c",
+    "assets/s22-0.png": "2d1eff36b3d94fafe54f444739c035ad640f1becc00eb2996608ed493b2d7d0a",
+    "assets/s22-1.png": "b794270dc2d3d2bfbb2acb3f0ca1e8ef938f3f31051c864ea4bb5b833c8f0b05",
+    "assets/s22-reference.png": "e7b6298af281fecccf41bed331e1c68c23ff5518c663af1ec98be28d453624b7",
+    "assets/s22.png": "549d492cb5ff30993ac3022a085097dbd8f3978de60b89a5b8bd7ecf30ec6e8b",
+    "assets/s23-0.png": "5a8aa4badba7240ff2242bd7ab24c84c61afb921be408d7e9a930b687659c629",
+    "assets/s23-1.png": "08f51cdbfa90c983713e84747c08357a193728c6acb482633a7c2c4965425386",
+    "assets/s23-reference.png": "1980ee10aa287db8bc8682f0cb02b24e8145e7076615ee8130e4da59c0c26418",
+    "assets/s23.png": "f034d4c40e6ee95b810f60e16515521f9e7a0851d5a4efbeff59c16af0602580",
+    "assets/s24-0.png": "b5cbc0a312ced3c0d50391406f7636f1b1fa1593591e42dcd6e2da0231acead3",
+    "assets/s24-1.png": "519a1326a557156e3b7b705d22c090b08ca7399be1c14ee104208632c74731f4",
+    "assets/s24-reference.png": "21a8b36e51a6b75e6023ddca0a0dedba2afef6baa4b71d049a7152508263ee6b",
+    "assets/s24.png": "42bb69aa36c55e3de70882a609870bad0db70fd1f832dac0324e1ed5deabbee5",
+    "assets/s25-0.png": "17782b99f99de13111f15c34d349969209141a64fa4f53e5e19d2376e45f8314",
+    "assets/s25-1.png": "b44bbb58a616ef1293aee1876502045ccd3595a14c494672f34b5aa8e980524e",
+    "assets/s25-reference.png": "498c34e8b81154ad012800baddd3328912bcf288eb0bd51c0c29642a9f0d0424",
+    "assets/s25.png": "a1639e1954aff7e6d65bd0c64eb30dce527254cc697584ee9a610b2fa531a197",
+    "assets/s26-0.png": "3d34ee48fecce20abca21810961ca073fff3f5240d0f33ef7257c6b79c6b5985",
+    "assets/s26-1.png": "caf5aee311976c83b9acb5e4bc3e8bc0216cd2af1fe609558f87382003f9a0ca",
+    "assets/s26-2.png": "67d90701c5fa6986c4d435b9dc8d8886ea925cacf5c073e31769fbf67e257e37",
+    "assets/s26-reference.png": "050581a66ab32611fa84aa68a2741987f21ff42996cbe9e13064009396c01b24",
+    "assets/s26.png": "02e8458b4f471ced7aa1e43e772ada99786e5e82ff8384ffc7c3fda5870d332e",
+    "assets/s27-0.png": "5a2f76e93daba451761c500ccfa74f99dca38ff1dbc19315517828ddb0dec3cf",
+    "assets/s27-1.png": "85dba99c2d3bffa926e10641971d1e827014806d8ba54e754b5893669e759d8a",
+    "assets/s27-reference.png": "e1f23f948d6ae5aa3fc7c1d15f902a708c53912cc7e2f1c854b2406558dc921f",
+    "assets/s27.png": "fa13c91f68d8697fc2d004e81b22e1d5ca818e9d553f35a1ea0c71823543ae19",
+    "assets/s28-0.png": "303336a5355d566bc7e281a8664454d34edc5add37758574fe438bcd556eca8e",
+    "assets/s28-1.png": "9218cf759ad9819aa43e42926990a69ed2b662a49291d915fffb82c1055a2696",
+    "assets/s28-2.png": "af93b27c27ce4e6e9eb8e22176298385c6aa82b4c85e8f66777e989fea3d1310",
+    "assets/s28-reference.png": "118186890aa59c66afd8534458b224635ecfe9fc7de32d74e191aa615a45fafd",
+    "assets/s28.png": "5549c9ee00e7103537dc09fb23d9e364db7f1808e40c0f5395f4454304c8082e",
+    "assets/s29-0.png": "99ac4e16aad210b6c9e2ff7f47fb5ee5434302d8f11c2ec1285511351c9d30d9",
+    "assets/s29-1.png": "7a2ac5b52843a3175f87b81e5e6b227b0e6b08eb9f39ba2eca3bde8024cd8743",
+    "assets/s29-2.png": "a732a0291d03233cf23ff9814ee522acf7b8208073d8036ffb504f4df197a71a",
+    "assets/s29-reference.png": "c158b0bba4df86ad823fcbcd9c63fbdc123612211013465c5f11b848e9580813",
+    "assets/s29.png": "59199df1648f602aac0e2476c482d80586a2eebf062d8611b84633edc900a35c",
+    "assets/s30-0.png": "eb0387197c73922f663386ca5063fcadb17dcf0f2bbab8393bfd8c4d91a54361",
+    "assets/s30-1.png": "4339376656740de1a72beeb582d5fabba28d17f0d75af62f6db5529903dbb053",
+    "assets/s30-reference.png": "66738854b557fb0efeda769f175c5f236992cba4c597d72f5e0e216bfc2c7203",
+    "assets/s30.png": "6d28c1becf170c26c47a8a96d27af1ae4426767414f70e5760b549f02368a1b1",
+    "assets/s31-0.png": "f30dc9da887de20d9525518c312d13d8a406ac271db2ab77a721b1fbf26c388d",
+    "assets/s31-1.png": "6d123c2626b4e5fbbf0a46af2f424d465a6f05b8f1ff7bcf12070498bfcfa3c0",
+    "assets/s31-reference.png": "76f0f455e6f9db64e09b39d550c984b6da3447b14f8966e3d0c7d9d3c4eb791a",
+    "assets/s31.png": "f26e953f428938cb32dde41091a02e735c4b40c960eb11b20dd19f744f1b16ae"
+  }
+}

@@ -1,0 +1,497 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://morphcerna.org/schemas/recommendation/0.1",
+  "title": "morphcerna recommendation 0.1",
+  "description": "Scores are estimates. This contract does not establish calibration or causal evidence.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "feature_schema_version": {
+      "const": "0.1"
+    },
+    "image_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task": {
+      "enum": [
+        "image_qc",
+        "algorithm_selection",
+        "parameter_configuration"
+      ]
+    },
+    "model_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {},
+    "candidates": {
+      "type": "array"
+    },
+    "probabilities": {},
+    "confidence": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "enum": [
+              "focus_score",
+              "local_focus_20",
+              "correlation_20",
+              "percent_minimal",
+              "percent_maximal",
+              "power_log_log_slope",
+              "intensity_median",
+              "intensity_mad",
+              "intensity_p05",
+              "intensity_p95",
+              "near_zero_fraction"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "feature",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "dataset": {
+          "type": "string",
+          "minLength": 1
+        },
+        "feature_extractor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label_source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "dataset",
+        "feature_extractor"
+      ],
+      "additionalProperties": false
+    },
+    "abstained": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "feature_schema_version",
+    "image_id",
+    "task",
+    "model_id",
+    "decision",
+    "candidates",
+    "probabilities",
+    "confidence",
+    "evidence",
+    "warnings",
+    "provenance",
+    "abstained"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "abstained": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "type": "null"
+          },
+          "probabilities": {
+            "type": "null"
+          },
+          "confidence": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task": {
+            "const": "image_qc"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "quality": {
+                  "enum": [
+                    "in_focus",
+                    "out_of_focus"
+                  ]
+                },
+                "score": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "quality",
+                "score"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2
+          },
+          "probabilities": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "in_focus": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "out_of_focus": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "minProperties": 1,
+            "additionalProperties": false
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "abstained": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "decision": {
+                  "type": "object",
+                  "properties": {
+                    "quality": {
+                      "enum": [
+                        "in_focus",
+                        "out_of_focus"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "quality"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task": {
+            "const": "algorithm_selection"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "algorithm": {
+                  "enum": [
+                    "otsu_components",
+                    "otsu_watershed"
+                  ]
+                },
+                "estimated_utility": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "algorithm",
+                "estimated_utility"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2
+          },
+          "probabilities": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "otsu_components": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "otsu_watershed": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "minProperties": 1,
+            "additionalProperties": false
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "abstained": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "decision": {
+                  "type": "object",
+                  "properties": {
+                    "algorithm": {
+                      "enum": [
+                        "otsu_components",
+                        "otsu_watershed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "algorithm"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task": {
+            "const": "parameter_configuration"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "algorithm": {
+                  "enum": [
+                    "otsu_components",
+                    "otsu_watershed"
+                  ]
+                },
+                "class_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "threshold_scale": {
+                      "enum": [
+                        0.8,
+                        1.0,
+                        1.2
+                      ],
+                      "type": "number"
+                    },
+                    "min_area": {
+                      "enum": [
+                        24,
+                        48
+                      ],
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "threshold_scale",
+                    "min_area"
+                  ],
+                  "additionalProperties": false
+                },
+                "estimated_utility": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "algorithm",
+                "class_id",
+                "parameters",
+                "estimated_utility"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "probabilities": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "minProperties": 1,
+            "propertyNames": {
+              "minLength": 1
+            },
+            "additionalProperties": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "abstained": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "decision": {
+                  "type": "object",
+                  "properties": {
+                    "algorithm": {
+                      "enum": [
+                        "otsu_components",
+                        "otsu_watershed"
+                      ]
+                    },
+                    "class_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "parameters": {
+                      "type": "object",
+                      "properties": {
+                        "threshold_scale": {
+                          "enum": [
+                            0.8,
+                            1.0,
+                            1.2
+                          ],
+                          "type": "number"
+                        },
+                        "min_area": {
+                          "enum": [
+                            24,
+                            48
+                          ],
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "threshold_scale",
+                        "min_area"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "algorithm",
+                    "class_id",
+                    "parameters"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

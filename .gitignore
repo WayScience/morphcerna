@@ -1,3 +1,8 @@
+# Morph Cerna local datasets, checkpoints and generated reports.
+/data/
+/runs/
+/src/morphcerna/_version.py
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

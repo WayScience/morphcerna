@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://morphcerna.org/schemas/input/0.1",
+  "title": "morphcerna recommendation input 0.1",
+  "description": "Only listed pre-segmentation measurements are admissible. Null means unavailable.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "feature_schema_version": {
+      "const": "0.1"
+    },
+    "image_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task": {
+      "enum": [
+        "image_qc",
+        "algorithm_selection",
+        "parameter_configuration"
+      ]
+    },
+    "features": {
+      "type": "object",
+      "properties": {
+        "focus_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "local_focus_20": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "correlation_20": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "percent_minimal": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "percent_maximal": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "power_log_log_slope": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "intensity_median": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "intensity_mad": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "intensity_p05": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "intensity_p95": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "near_zero_fraction": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 0
+    },
+    "context": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "feature_schema_version",
+    "image_id",
+    "task",
+    "features",
+    "context"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "task": {
+            "const": "image_qc"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "context": {
+            "type": "object",
+            "properties": {
+              "acquisition_criteria_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "acquisition_criteria_id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task": {
+            "const": "algorithm_selection"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "context": {
+            "type": "object",
+            "properties": {
+              "object_type": {
+                "const": "nuclei_instance_segmentation"
+              },
+              "candidate_algorithms": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "otsu_components",
+                    "otsu_watershed"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 2,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "object_type",
+              "candidate_algorithms"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "task": {
+            "const": "parameter_configuration"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "context": {
+            "type": "object",
+            "properties": {
+              "object_type": {
+                "const": "nuclei_instance_segmentation"
+              },
+              "selected_algorithm": {
+                "enum": [
+                  "otsu_components",
+                  "otsu_watershed"
+                ]
+              },
+              "class_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "object_type",
+              "selected_algorithm",
+              "class_id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ]
+}

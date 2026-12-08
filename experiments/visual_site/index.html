@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>morphcerna | Held-out microscopy results</title>
+  <style>$styles</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><a href="https://github.com/d33bs/morphcerna">morphcerna</a> visual results</h1>
+    <p class="lede">Inspect the nuclei masks and focus calls behind the held-out pilot. The report shows saved choices and reconstructed masks. It does not run models in your browser.</p>
+    <nav aria-label="On this page">
+      <a href="#segmentation">Nuclei segmentation</a>
+      <a href="#focus">Image focus</a>
+      <a href="#provenance">Sources and limits</a>
+    </nav>
+  </header>
+  <noscript><p>JavaScript is needed to switch samples. See the <a href="../results.html">written results</a>.</p></noscript>
+  <p id="load-message" role="status">Loading the held-out results…</p>
+  <div id="explorer" hidden>
+    <section aria-labelledby="pilot">
+      <h2 id="pilot">What did the pilot find?</h2>
+      <p id="conclusion"></p>
+      <table id="summary">
+        <caption>Forced-choice scores across the full test panels. Higher is better on both measures.</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">Nuclei instance F1</th><th scope="col">Focus macro F1</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <section aria-labelledby="segmentation">
+      <h2 id="segmentation">Which outlines match the nuclei?</h2>
+      <p>Compare the same DNA image with human annotations and the masks produced by two model choices. Instance F1 scores how many annotated nuclei the mask matches, from 0 to 1.</p>
+      <details class="controls" id="seg-settings">
+        <summary>Segmentation settings</summary>
+        <div class="inputs">
+          <label>Sample <select id="seg-sample"></select></label>
+          <label>Left model <select id="seg-left"></select></label>
+          <label>Right model <select id="seg-right"></select></label>
+          <label class="check"><input id="seg-reference" type="checkbox"> Also show the human outline on model images</label>
+        </div>
+      </details>
+      <div class="toolbar">
+        <button id="seg-previous" type="button">Previous field</button>
+        <button id="seg-next" type="button">Next field</button>
+        <p id="seg-status" aria-live="polite"></p>
+      </div>
+      <div class="grid segmentation-grid" id="seg-images">
+        <figure id="seg-input"><div class="image"><img alt=""></div><figcaption>DNA image</figcaption></figure>
+        <figure id="seg-human"><div class="image"><img alt=""><img class="outline" alt=""></div><figcaption>Human reference · green outline</figcaption></figure>
+        <figure id="seg-a"><div class="image"><img alt=""><img class="outline prediction" alt=""><img class="outline reference" alt=""></div><figcaption></figcaption></figure>
+        <figure id="seg-b"><div class="image"><img alt=""><img class="outline prediction" alt=""><img class="outline reference" alt=""></div><figcaption></figcaption></figure>
+      </div>
+      <p class="note">Orange shows the mask from the saved choice. The report shows its forced choice, even below the demo’s 0.50 confidence floor. The segmentation fields have no independent focus labels.</p>
+    </section>
+    <section aria-labelledby="focus">
+      <h2 id="focus">Can the model tell what is in focus?</h2>
+      <p>Step through focal planes from the same Hoechst-stained well. The reference comes from the dataset’s expert-defined focus range. Focus macro F1 averages the two class F1 scores.</p>
+      <details class="controls" id="focus-settings">
+        <summary>Focus settings</summary>
+        <div class="inputs">
+          <label>Well <select id="focus-well"></select></label>
+          <label>Focus model <select id="focus-model"></select></label>
+          <label>Minimum confidence <input id="confidence" type="range" min="0.5" max="1" value="0.5" step="0.01"><output id="confidence-value" for="confidence"></output></label>
+        </div>
+      </details>
+      <div class="toolbar">
+        <button id="plane-previous" type="button">Previous plane</button>
+        <label>Plane <select id="focus-plane"></select></label>
+        <button id="plane-next" type="button">Next plane</button>
+      </div>
+      <div class="grid focus-grid" id="focus-images">
+        <figure id="focus-current"><div class="image"><img alt=""></div><figcaption aria-live="polite"></figcaption></figure>
+        <figure id="focus-in"><div class="image"><img alt=""></div><figcaption></figcaption></figure>
+      </div>
+      <table id="plane-results">
+        <caption>Every sampled plane from the selected well. “Review manually” means that confidence fell below the selected floor.</caption>
+        <thead><tr><th scope="col">Plane</th><th scope="col">Reference</th><th scope="col">Model call</th><th scope="col">Confidence</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note">The two images use the same brightness window for each well. The unseen offsets come from the same source acquisition, not a new instrument.</p>
+    </section>
+    <section aria-labelledby="provenance">
+      <h2 id="provenance">Sources and limits</h2>
+      <p>Focus: <a href="https://bbbc.broadinstitute.org/BBBC006">BBBC006v1</a> (copyright waived). Nuclei segmentation: <a href="https://bbbc.broadinstitute.org/BBBC039">BBBC039v1</a> (CC0). The report uses resized previews and display-only outlines, not the original image archives.</p>
+      <p>The two datasets do not test whether focus screening improves segmentation. This pilot does not establish transfer to another microscope or assay. Built with PriorLabs-TabPFN.</p>
+      <p>See <a href="../results.html">the written results</a> and <a href="../methodology.html">how to reproduce them</a>.</p>
+      <p id="snapshot-id" class="note"></p>
+    </section>
+  </div>
+</main>
+<script type="application/json" id="report-data">$report_data</script>
+<script>$script</script>
+</body>
+</html>
