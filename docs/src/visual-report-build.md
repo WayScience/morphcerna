@@ -1,5 +1,26 @@
 # Build the visual report
 
+## Preview the Pages homepage
+
+This report combines the pilot and independent test. It shows matching image crops and whole fields side by side. Each model has its own outline color.
+
+```sh
+python3 -m experiments.build_site docs/_build/pages-preview
+```
+
+Open `docs/_build/pages-preview/index.html`. It is the same homepage that Pages serves. It contains the sortable scores and all image previews, with no server, data archives, or model weights needed. Build into a new directory.
+
+## Refresh the full results snapshot
+
+```sh
+uv run --frozen python -m experiments.full_results runs "$DATA" "$ARCHIVE" \
+  docs/_build/full-results.json.gz
+```
+
+Use the saved CoreWeave, original Kev pointer and Aitslab runs. Set `DATA` to the directory with `bbbc006` and `bbbc039`. Set `ARCHIVE` to the pinned Aitslab `test_nuclei.zip` file. Build with `--snapshot docs/_build/full-results.json.gz` and review the result before replacing `docs/report-data/full-results.json.gz`.
+
+## Original pilot viewer
+
 The report uses saved results from the held-out pilot. Use the sample controls to compare masks or step through the focal planes of a well. It does not train models or run inference in your browser.
 
 ## Preview locally
@@ -7,16 +28,10 @@ The report uses saved results from the held-out pilot. Use the sample controls t
 From the repository root, build into a new directory:
 
 ```sh
-uv run --locked --group docs poe site docs/_build/preview
+python3 -m experiments.visual_report docs/report-data docs/_build/pilot-preview
 ```
 
-Open `docs/_build/preview/visual-report/index.html` in a browser. Keep its `assets` folder next to it. To preview over HTTP, serve only the built site:
-
-```sh
-uv run --no-sync python -m http.server 8000 --bind 127.0.0.1 --directory docs/_build/preview
-```
-
-Open `http://127.0.0.1:8000/visual-report/`. The written results link to the viewer, and the viewer links back to the documentation. No network access, data archives, or model weights are needed to view the report.
+Open `docs/_build/pilot-preview/index.html` in a browser. Keep its `assets` folder next to it. This viewer is not part of the Pages artifact.
 
 ## Refresh the frozen snapshot
 
@@ -32,8 +47,8 @@ Review the new `snapshot.json` and PNGs before replacing the files in `docs/repo
 
 ## Publish on GitHub Pages
 
-The `publish docs` workflow builds and checks the docs and report on pull requests. It deploys only when dispatched from `main`. The workflow does not publish model weights.
+The `publish results` workflow builds the homepage on pull requests. It deploys only when dispatched from `main`. The Pages artifact contains one page, not the source docs, datasets, or model weights.
 
-1. Review the input snapshot and land the report source and PNGs on `main`.
+1. Review and land the report source and `docs/report-data/full-results.json.gz` on `main`.
 1. Confirm the intended site visibility before enabling Pages. A private repository does not make its Pages site private. Check [Pages eligibility](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) and [private-site requirements](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/changing-the-visibility-of-your-github-pages-site). In Settings → Pages, choose GitHub Actions as the source.
-1. Run `publish docs` from `main`. Open the linked deployment and follow the Results page to `visual-report/`. Check that a model switch changes the overlay and a plane switch loads a different image.
+1. Run `publish results` from `main` (`gh workflow run publish-docs.yml --ref main`). Open the deployment URL directly. Check that it shows the report, that sorting changes row order, and that the side-by-side outlines load. Use that verified URL as the repository website link.

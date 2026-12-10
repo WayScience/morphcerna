@@ -1,41 +1,40 @@
-"""Build the documentation and the interactive results as one Pages site."""
+"""Build the single-page results site from the versioned report snapshot."""
 
 import argparse
-import subprocess
-import sys
+import gzip
+import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from string import Template
 
-from experiments.visual_report import render
+HERE = Path(__file__).resolve().parent
+SNAPSHOT = HERE.parent / "docs" / "report-data" / "full-results.json.gz"
+TEMPLATE = HERE / "full_results.html"
 
-DOCS = Path(__file__).resolve().parents[1] / "docs"
+
+def render(snapshot: Path, template: Path = TEMPLATE) -> str:
+    """Render the frozen tables and previews with the current template."""
+    with gzip.open(snapshot, mode="rt", encoding="utf-8") as stream:
+        data = json.load(stream)
+    return Template(template.read_text(encoding="utf-8")).substitute(data)
+
+
+def build(
+    output: Path, *, snapshot: Path = SNAPSHOT, template: Path = TEMPLATE
+) -> None:
+    """Publish only the report at the site root, not the source or datasets."""
+    html = render(snapshot, template)
+    output.mkdir(parents=True)
+    (output / "index.html").write_text(html, encoding="utf-8")
+    (output / ".nojekyll").touch()
 
 
 def main() -> None:
-    """Build into a new directory, including the static visual report."""
+    """Build the Pages artifact into a new directory."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--snapshot", type=Path, default=DOCS / "report-data")
+    parser.add_argument("--snapshot", type=Path, default=SNAPSHOT)
     args = parser.parse_args()
-    output = args.output.resolve()
-    output.mkdir(parents=True)
-    with TemporaryDirectory() as temporary:
-        subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "sphinx",
-                "-W",
-                "-d",
-                temporary,
-                str(DOCS / "src"),
-                str(output),
-            ],
-            check=True,
-            timeout=180,
-        )
-    render(args.snapshot, output / "visual-report")
-    (output / ".nojekyll").touch()
+    build(args.output, snapshot=args.snapshot)
 
 
 if __name__ == "__main__":

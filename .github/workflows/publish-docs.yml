@@ -1,5 +1,5 @@
 ---
-name: publish docs
+name: publish results
 
 "on":
   pull_request:
@@ -22,13 +22,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.11"
-      # astral-sh/setup-uv v10.4.2
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
-        with:
-          enable-cache: false
-          version: "0.13.10"
-      - name: Build documentation and visual report
-        run: uv run --locked --group docs python -m experiments.build_site pages
+      - name: Build the results homepage
+        run: |
+          python -m experiments.build_site pages
+          test -s pages/index.html
+          test -f pages/.nojekyll
       - name: Stage Pages artifact
         if: >-
           github.event_name == 'workflow_dispatch' &&

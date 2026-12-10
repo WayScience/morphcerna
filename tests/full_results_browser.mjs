@@ -1,0 +1,121 @@
+// Verify the standalone report against real images and saved results.
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+
+const [html, playwright, preview] = process.argv.slice(2);
+const overHttp = /^https?:\/\//.test(html);
+const url = overHttp ? html : pathToFileURL(html).href;
+const {chromium, firefox} = await import(pathToFileURL(playwright));
+for (const engine of [chromium, firefox]) {
+  const browser = await engine.launch();
+  try {
+    const page = await browser.newPage({ viewport: {width: 1440, height: 1000}, offline: !overHttp });
+    const errors = [];
+    const requests = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => requests.push(request.url()));
+    const response = await page.goto(url, {timeout: 20000});
+    if (overHttp) assert.equal(response.status(), 200);
+    const data = await page.evaluate(async () => {
+      const images = [...document.images];
+      await Promise.all(images.map(image => image.decode()));
+      const examples = [...document.querySelectorAll('.example')];
+      const crops = examples.map(example => {
+        const panels = [...example.querySelector(':scope > .image-grid').children];
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d', {willReadFrequently: true});
+        const painted = panels.slice(1).map(panel => {
+          const color = getComputedStyle(panel.querySelector('.color')).backgroundColor;
+          const [red, green, blue] = color.match(/\d+/g).map(Number);
+          const image = panel.querySelector('img');
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          context.drawImage(image, 0, 0);
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          return pixels.some((value, index) => index % 4 === 0 && value === red &&
+            pixels[index + 1] === green && pixels[index + 2] === blue) ? color : null;
+        });
+        const a = panels[2].getBoundingClientRect();
+        const b = panels[3].getBoundingClientRect();
+        return {panels: panels.length, painted, adjacent: a.top === b.top && a.right < b.left};
+      });
+      return {
+        crops,
+        assets: images.length,
+        tableRows: [...document.querySelectorAll('tbody')].map(t => t.rows.length),
+        scripts: [...document.scripts].map(script => script.src),
+        offline: images.every(image => image.src.startsWith('data:image/png;')),
+        aligned: document.querySelector('h1').getBoundingClientRect().left ===
+          document.querySelector('.lede').getBoundingClientRect().left,
+        scoreText: document.querySelector('#scores').textContent,
+        taskSections: [...document.querySelectorAll('#scores h3')].map(h => h.textContent),
+        taskRows: [...document.querySelectorAll('#scores tbody')].map(t => t.rows.length),
+      };
+    });
+    assert.deepEqual(data.taskSections, [
+      '1. Focus quality', '2. Algorithm selection', '3. Parameter configuration',
+      'Combined segmentation result',
+    ]);
+    assert.deepEqual(data.taskRows, [10, 10, 9, 10, 9, 10, 9]);
+    assert.deepEqual(data.tableRows, [10, 10, 10, 9, 10, 9, 10, 9, 10, 3, 10, 8, 32, 10]);
+    assert.equal(data.assets, 96);
+    assert.deepEqual(data.scripts, ['']);
+    assert.ok(data.offline && data.aligned);
+    assert.equal(await page.locator('main > section').first().getAttribute('id'), 'models');
+    const definitions = await page.locator('#models dt').allTextContents();
+    const leaderboard = page.locator('#overall table');
+    const names = leaderboard.locator('tbody th');
+    const originalOrder = await names.allTextContents();
+    assert.deepEqual([...definitions].sort(), [...originalOrder].sort());
+    assert.equal(originalOrder[0], 'CatBoost');
+    assert.equal(originalOrder.at(-1), 'Kev frozen backbone');
+    const components = await leaderboard.locator('tbody tr').evaluateAll(rows =>
+      rows.map(row => [...row.querySelectorAll('td')].map(cell => Number(cell.dataset.value))));
+    for (const [focus, algorithm, configuration, overall] of components) {
+      assert.ok(Math.abs((focus + algorithm + configuration) / 3 - overall) < 1e-12);
+    }
+    assert.deepEqual(components.map(row => row.at(-1)),
+      components.map(row => row.at(-1)).toSorted((a, b) => b - a));
+    const overall = leaderboard.getByRole('button', {name: /Overall score/});
+    await overall.focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await names.first().textContent(), 'Kev frozen backbone');
+    assert.equal(await leaderboard.locator('[aria-sort]').getAttribute('aria-sort'), 'ascending');
+    await overall.click();
+    assert.deepEqual(await names.allTextContents(), originalOrder);
+    await leaderboard.getByRole('button', {name: 'Model'}).click();
+    assert.equal(await names.first().textContent(), 'CatBoost');
+    assert.equal(await names.last().textContent(), 'Validation-selected mix');
+    const config = page.locator('#scores table').nth(3);
+    await config.getByRole('button', {name: /Configuration regret/}).click();
+    assert.equal(await config.locator('tbody th').first().textContent(), 'Fixed recipe');
+    assert.match(data.scoreText, /0\.833/);
+    assert.match(data.scoreText, /0\.821/);
+    assert.match(data.scoreText, /0\.792/);
+    assert.deepEqual(data.crops.map(crop => crop.panels), [12, 12, 11, 11]);
+    for (const crop of data.crops) {
+      assert.ok(crop.adjacent);
+      assert.ok(crop.painted.every(Boolean), JSON.stringify(crop));
+      assert.equal(new Set(crop.painted).size, crop.painted.length);
+    }
+    await page.locator('.example').first().locator('summary').click();
+    assert.equal(await page.locator('.example details[open]').count(), 3);
+    await page.locator('.example').first().locator('summary').click();
+    if (preview && engine === chromium) {
+      await page.locator('.example').first().locator(':scope > .image-grid').screenshot({path: preview});
+    }
+    await page.setViewportSize({width: 390, height: 844});
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const panel = page.locator('.example').first().locator('figure img').first();
+    await panel.scrollIntoViewIfNeeded();
+    await panel.hover();
+    const start = await page.evaluate(() => scrollY);
+    await page.mouse.wheel(0, 330);
+    await page.waitForFunction(value => scrollY > value, start, {timeout: 3000});
+    assert.deepEqual(errors, []);
+    if (overHttp) assert.deepEqual(requests.filter(r => /^https?:\/\//.test(r)), [url]);
+    console.log(`${engine.name()}: ${data.assets} images, ${data.tableRows.length} tables, offline and mobile passed`);
+  } finally {
+    await browser.close();
+  }
+}

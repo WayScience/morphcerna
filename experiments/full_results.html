@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>morphcerna | Results</title>
+<link rel="icon" href="data:;base64,">
+<style>
+:root { color-scheme: dark; background: #111419; color: #edf0f5; font: 16px/1.55 system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 1440px; margin: auto; padding: 32px clamp(14px, 4vw, 52px) 60px; }
+section { margin: 52px 0; }
+h1, h2, h3 { line-height: 1.25; margin: 0 0 12px; }
+h1 { font-size: clamp(2rem, 6vw, 3.2rem); }
+h1 a { color: inherit; text-decoration: none; }
+h2 { font-size: 1.65rem; }
+a { color: #9bceff; }
+p { max-width: 76ch; margin: 0 0 14px; }
+.lede { margin-top: 18px; }
+nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 20px; }
+.table-wrap { max-width: 100%; overflow-x: auto; margin: 18px 0; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+caption { text-align: left; font-weight: 650; margin-bottom: 10px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #343e4c; }
+th[scope=col] { color: #d8e1ee; background: #202730; }
+th[scope=col] button { color: inherit; font: inherit; text-align: left; cursor: pointer; border: 0; padding: 0; background: none; }
+th[scope=col] button::after { content: ' ↕'; color: #94b1d4; }
+th[aria-sort=ascending] button::after { content: ' ▲'; }
+th[aria-sort=descending] button::after { content: ' ▼'; }
+th[scope=col] button:focus-visible { outline: 2px solid #9bceff; outline-offset: 4px; }
+td { white-space: nowrap; }
+th[scope=row] { min-width: 8rem; font-weight: 560; }
+dl { display: grid; grid-template-columns: minmax(10rem, max-content) minmax(0, 66ch); gap: .65rem 1rem; }
+dt { font-weight: 650; }
+dd { margin: 0; }
+.example { margin: 28px 0 48px; }
+.sample { overflow-wrap: anywhere; color: #aebbd0; font-size: .9rem; }
+.image-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+figure { margin: 0; padding: 9px; background: #1a2028; border: 1px solid #343e4c; }
+figcaption { display: flex; align-items: center; gap: .35rem; min-height: 2.4em; font-weight: 650; line-height: 1.2; }
+.color { background: var(--outline); width: .8rem; height: .8rem; flex: 0 0 .8rem; border-radius: 50%; }
+figure img { display: block; width: 100%; height: auto; background: #0b0e12; }
+figure p { margin: 7px 0 0; color: #c7d2e2; font-size: .83rem; }
+details { margin: 16px 0; }
+summary { cursor: pointer; font-weight: 650; padding: 8px 0; }
+footer { border-top: 1px solid #343e4c; padding-top: 16px; color: #bcc8d9; }
+@media (max-width: 850px) { .image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { dl { display: block; } dd { margin-bottom: .8rem; } }
+</style>
+</head>
+<body><main>
+<header>
+<h1><a href="https://github.com/d33bs/morphcerna">morphcerna</a> results</h1>
+<p class="lede">This benchmark compares decisions about image focus, segmentation algorithms, and their configurations. The models use measurements from each image to make those decisions.</p>
+<nav aria-label="On this page"><a href="#models">Models</a><a href="#overall">Overall scores</a><a href="#scores">Task scores</a><a href="#examples">Segmentation examples</a><a href="#focus">Focus examples</a><a href="#details">More results</a></nav>
+</header>
+<section id="models">
+<h2>Models and baselines</h2>
+$model_definitions
+</section>
+<section id="overall">
+<h2>Overall scores</h2>
+<p>Each task counts equally. The overall score averages the three columns on a 0–1 scale. Higher is better. Select a column header to change the order.</p>
+<p>Focus macro F1 gives both focus classes equal weight. Algorithm F1 scores the best mask the chosen algorithm can produce within the grid. Configuration F1 scores the model’s chosen configuration for each algorithm and averages the two. Both segmentation scores use instance F1, which measures agreement with individual nuclei annotations.</p>
+<p>This score summarizes separate pilot tests. It does not measure an end-to-end workflow. The independent test has no focus labels, so it has no three-task score.</p>
+$overall_table
+</section>
+<section id="scores">
+<h2>Three decision tasks: scores by model</h2>
+<p>The pilot used separate image sets for focus and segmentation. The independent test used $external_fields fields from $external_plates plates. It had no focus labels and did not include the validation-selected mix as a separate entry.</p>
+<h3 id="task-focus">1. Focus quality</h3>
+<p>Is the image in focus? The pilot used $focus_fields planes from $focus_wells held-out wells. Macro F1 gives both classes equal weight. Recall shows how often each class was detected.</p>
+$focus_table
+<h3 id="task-algorithm">2. Algorithm selection</h3>
+<p>Which of the two algorithms is better for this field? The pilot used $pilot_fields fields from $pilot_plates plates. Top-1 measures agreement with the test grid’s best choice. Algorithm regret is the F1 lost by picking an algorithm, even with its best configuration.</p>
+$algorithm_tables
+<h3 id="task-configuration">3. Parameter configuration</h3>
+<p>Given an algorithm, which of its six settings should it use? We score both algorithms per field, regardless of which one the model chose. Conditional F1 measures the resulting masks. Configuration regret is the F1 lost relative to the best setting for that algorithm.</p>
+$configuration_tables
+<h3 id="task-chain">Combined segmentation result</h3>
+<p>Chain F1 combines algorithm selection and parameter configuration. It does not measure the effect of a focus filter. The 95% intervals resample whole plates.</p>
+<p>On the independent test, the fixed recipe scored $external_fixed, fine-tuned Kev scored $external_kev, and the original Kev pointer scored $external_pointer. Higher instance F1 means the masks match more of the annotated nuclei.</p>
+$pilot_chain
+$external_chain
+</section>
+<section id="examples">
+<h2>Segmentation: compare the same field</h2>
+<p>Each model has its own outline color. Compare the same region across the panels. If two models chose the same algorithm and configuration, their outline shapes match even though the colors differ.</p>
+<p>Each test set shows its largest Kev drop and the middle field ranked by Kev’s difference from fixed. These examples explain the results. They do not estimate average performance.</p>
+$pilot_examples
+$external_examples
+</section>
+<section id="focus">
+<h2>Focus: compare the same planes</h2>
+$focus_examples
+</section>
+
+<section id="details">
+<h2>More results</h2>
+<p>The trained Kev checkpoint contains three task heads and changes to $adapter_tensors adapter tensors. A fresh load reproduced all three prediction arrays. Fine-tuned Kev and the frozen-backbone control tied on every pilot segmentation field.</p>
+<p>TabICLv2 validation selected fitted weights for focus and algorithm. It retained the original weights for configuration. Fine-tuning did not change the top choices on the pilot. Independent focus validation remains open.</p>
+$detail_tables
+</section>
+<footer>
+<p><a href="https://github.com/d33bs/morphcerna/tree/main/docs/src">Methods, data provenance, and model notes</a>. Built with PriorLabs-TabPFN.</p>
+<p>Source runs: CoreWeave 263, 272 and 275, the original Kev pointer run, and the frozen Aitslab transfer run. Image panels use the saved decisions. This page does not run models.</p>
+<p>Image sources: <a href="https://bbbc.broadinstitute.org/BBBC006">BBBC006v1</a> and <a href="https://bbbc.broadinstitute.org/BBBC039">BBBC039v1</a> (Broad Bioimage Benchmark Collection, CC0). <a href="https://doi.org/10.5281/zenodo.6657260">Aitslab-bioimaging1</a> (Malou Arvidsson, Salma Kazemi Rashed and Sonja Aits, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; <a href="https://doi.org/10.1016/j.dib.2022.108769">data paper</a>). The previews are cropped or resized and adjusted for brightness. Model outlines are reconstructions, not new annotations.</p>
+</footer>
+</main>
+<script>
+for (const table of document.querySelectorAll('#overall table, #scores table')) {
+  const body = table.tBodies[0];
+  const headers = [...table.tHead.rows[0].cells];
+  const rows = [...body.rows];
+  headers.forEach((header, column) => {
+    const label = header.textContent;
+    const values = new Map(rows.map(row => [row, row.cells[column].dataset.value ?? row.cells[column].textContent]));
+    const numeric = [...values.values()].every(value => value.trim() !== '' && Number.isFinite(Number(value)));
+    if (!numeric && column !== 0) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    header.replaceChildren(button);
+    button.addEventListener('click', () => {
+      const current = header.getAttribute('aria-sort');
+      const ascending = current ? current === 'descending' : !numeric || label.includes('↓');
+      headers.forEach(cell => cell.removeAttribute('aria-sort'));
+      header.setAttribute('aria-sort', ascending ? 'ascending' : 'descending');
+      const ordered = [...rows].sort((a, b) => {
+        const left = values.get(a);
+        const right = values.get(b);
+        const difference = numeric ? Number(left) - Number(right) : left.localeCompare(right);
+        return (ascending ? difference : -difference) || a.cells[0].textContent.localeCompare(b.cells[0].textContent);
+      });
+      body.append(...ordered);
+    });
+  });
+}
+</script>
+</body></html>

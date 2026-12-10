@@ -15,9 +15,35 @@
     "split_unit": "BBBC022 plate"
   },
   "focus": {"dataset": "BBBC006v1", "license": "CC0-1.0", "url": "https://bbbc.broadinstitute.org/BBBC006", "split_unit": "well", "only_test_planes": [7, 24], "shared_planes": [0, 16]},
+  "external_focus": {
+    "dataset": "LSFM autofocusing small test set",
+    "doi": "10.6084/m9.figshare.18515108.v1",
+    "parent_doi": "10.5061/dryad.s7h44j1mb",
+    "paper_doi": "10.1364/boe.427099",
+    "license": "CC0-1.0 (Dryad parent)",
+    "file": "test_small.zip",
+    "bytes": 2110806782,
+    "md5": "0536d61e6c0cb926c719bb315bd9bee8",
+    "split_unit": "image series (30 series x 51 planes, 2 um steps)",
+    "publisher_label": "z offset in micrometers (folder 26 = 0 um in focus)",
+    "derived_label": "in_focus iff |offset| <= 2 um",
+    "use": "frozen external test only"
+  },
+  "external_segmentation": {
+    "dataset": "Aitslab-bioimaging1",
+    "doi": "10.5281/zenodo.6657260",
+    "paper_doi": "10.1016/j.dib.2022.108769",
+    "license": "CC-BY-4.0",
+    "file": "test_nuclei.zip",
+    "sha256": "377dc719c4eaf9bfa30273f7e3a4042d98dbbfc4a1c4af2a467879237bff592f",
+    "split_unit": "CX7 plate ID",
+    "use": "frozen external test only"
+  },
   "external_weights": {
     "tabpfn": {"repo": "Prior-Labs/TabPFN-v2-clf", "revision": "275f19d2add9c2c0de38f9ebaded3856599fa2e7", "file": "tabpfn-v2-classifier-v2_default.ckpt", "sha256": "cf8c519c01eaf1613ee91239006d57b1c806ff5f23ac1aeb1315ba1015210e49"},
     "kev": {"repo": "jaredpalmer/kev-0.8b", "revision": "9a45d25eb2ab761841196625383fa1dff0e56c1e", "file": "adapter_model.safetensors", "sha256": "9b908623acb162118575f4e7a94524f9c139c335be4bfb74d6cfceca01e1885a", "license": "Apache-2.0"},
-    "qwen": {"repo": "Qwen/Qwen3.5-0.8B-Base", "revision": "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68", "file": "model.safetensors-00001-of-00001.safetensors", "sha256": "c2b1e5a17d9c1e27685d92ed9b382911ebb99955ecd89052d1721241adfbab6c", "license": "Apache-2.0"}
+    "kev_pointer": {"repo": "jaredpalmer/kev-0.8b", "revision": "9a45d25eb2ab761841196625383fa1dff0e56c1e", "source_revision": "6b719c3c3f367295f6ef336f4f751cf5ff970abc", "file": "head.pt", "sha256": "f400bd12802b2b105ae45d6b03774a158a3db4fccff42413734ddca2e5c920b6", "license": "Apache-2.0"},
+    "qwen": {"repo": "Qwen/Qwen3.5-0.8B-Base", "revision": "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68", "file": "model.safetensors-00001-of-00001.safetensors", "sha256": "c2b1e5a17d9c1e27685d92ed9b382911ebb99955ecd89052d1721241adfbab6c", "license": "Apache-2.0"},
+    "tabicl": {"repo": "jingang/TabICL", "revision": "4dcd344ece2c00be9e831fdd35bed57b5ad83e19", "source_revision": "5cbfd7911897f727e858bafab0ebc4eca513a97c", "file": "tabicl-classifier-v2-20260212.ckpt", "sha256": "bdc7dbd5e4ff21f8f0456fcf90c6b7cdf72dbea960f2d05b19bec19f9b3d4ed0", "license": "BSD-3-Clause"}
   }
 }

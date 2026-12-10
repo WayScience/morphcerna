@@ -24,6 +24,11 @@ from transformers import (  # ty: ignore[import-not-found]
     AutoTokenizer,
 )
 
+if __package__:
+    from experiments.kev_audit import train_adapter_tensor
+else:
+    from kev_audit import train_adapter_tensor
+
 TASKS = {"image_qc": 2, "algorithm_selection": 2, "parameter_configuration": 6}
 SEED = 237
 TRAIN_BATCH = 12
@@ -50,8 +55,9 @@ def _state(rows: np.ndarray) -> list[str]:
 class KevThreeHeads(nn.Module):
     """Load actual Kev LoRA in feature-extraction mode; replace its pointer head."""
 
-    def __init__(self, base: Path, adapter: Path) -> None:
+    def __init__(self, base: Path, adapter: Path, mode: str = "finetune") -> None:
         super().__init__()
+        self.mode = mode
         if _digest(base / BASE_SHARD) != BASE_SHA256:
             raise ValueError("Kev base SHA-256 mismatch")
         if _digest(adapter / "adapter_model.safetensors") != ADAPTER_SHA256:
@@ -65,8 +71,10 @@ class KevThreeHeads(nn.Module):
         ).model
         self.backbone = PeftModel.from_pretrained(backbone, adapter, is_trainable=True)
         for name, param in self.backbone.named_parameters():
-            param.requires_grad_(".layers.23." in name and ".lora_" in name)
-        if not any(p.requires_grad for p in self.backbone.parameters()):
+            param.requires_grad_(train_adapter_tensor(name, mode))
+        if mode == "finetune" and not any(
+            p.requires_grad for p in self.backbone.parameters()
+        ):
             raise ValueError("no pretrained adapter tensors matched the final layer")
         width = int(backbone.config.hidden_size)
         self.heads = nn.ModuleDict(
@@ -147,12 +155,13 @@ def _fit(model: KevThreeHeads, train: NpzFile, val: NpzFile, output: Path) -> No
         optimizer.step()
         losses.append(values)
         print(f"Step {len(losses)}: {values}", flush=True)
-    if not any(
-        not torch.equal(initial[k], v)
-        for k, v in model.trained_state().items()
-        if k.startswith("backbone.")
-    ):
+    updated = [
+        k for k, v in model.trained_state().items() if not torch.equal(initial[k], v)
+    ]
+    if model.mode == "finetune" and not any(k.startswith("backbone.") for k in updated):
         raise RuntimeError("no pretrained LoRA tensor changed")
+    if any(not any(n.startswith(f"heads.{task}.") for n in updated) for task in TASKS):
+        raise RuntimeError("at least one task head did not update")
     output.mkdir()
     weights = output / "three-heads.safetensors"
     save_file(model.trained_state(), weights)
@@ -171,6 +180,9 @@ def _fit(model: KevThreeHeads, train: NpzFile, val: NpzFile, output: Path) -> No
         "base_sha256": BASE_SHA256,
         "adapter_sha256": ADAPTER_SHA256,
         "weights_sha256": _digest(weights),
+        "mode": model.mode,
+        "changed_tensor_names": sorted(updated),
+        "optimizer": {"type": "AdamW", "adapter_lr": 0.0001, "head_lr": 0.001},
         "seed": SEED,
         "training_rows": {k: len(train[k]) for k in TASKS},
         "batch_size": TRAIN_BATCH,
@@ -207,7 +219,10 @@ def _predict(
     model.reload(weights)
     load_seconds += perf_counter() - reload_start
     timings, outputs = {}, {}
-    for key in TASKS:
+    requested = set(inputs.files) & TASKS.keys()
+    if not requested or any(not len(inputs[key]) for key in requested):
+        raise ValueError("Kev needs at least one nonempty task input")
+    for key in (task for task in TASKS if task in requested):
         threshold = receipt["temperature"][key]
         start = perf_counter()
         values = _logits(model, inputs[key], key)
@@ -252,6 +267,7 @@ def main() -> None:
     p.add_argument("--artifact", type=Path, required=True)
     p.add_argument("--out", type=Path)
     p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--mode", choices=("finetune", "heads-only"), default="finetune")
     args = p.parse_args()
     if (args.stage == "fit" and args.val is None) or (
         args.stage == "predict" and args.out is None
@@ -260,7 +276,14 @@ def main() -> None:
     torch.set_num_threads(args.threads)
     torch.manual_seed(SEED)
     load_start = perf_counter()
-    model = KevThreeHeads(args.base, args.adapter)
+    mode = args.mode
+    if args.stage == "predict":
+        mode = json.loads((args.artifact / "receipt.json").read_text()).get(
+            "mode", "finetune"
+        )
+    if mode not in ("finetune", "heads-only"):
+        p.error("invalid Kev artifact mode")
+    model = KevThreeHeads(args.base, args.adapter, mode)
     load_seconds = perf_counter() - load_start
     with np.load(args.input, allow_pickle=False) as inputs:
         if args.stage == "fit":
