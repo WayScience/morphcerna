@@ -20,6 +20,8 @@ from experiments.hf_release import (
     stage,
 )
 
+CARD = "---\nlicense: other\n---\n# card\n"
+
 
 def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -107,8 +109,8 @@ def test_staging_builds_the_folder_and_checksums_every_file(
     source: Path, tmp_path: Path
 ) -> None:
     out = tmp_path / "upload"
-    result = stage(source, out, "# card\n", "# licences\n")
-    assert (out / "README.md").read_text() == "# card\n"
+    result = stage(source, out, CARD, "# licences\n")
+    assert (out / "README.md").read_text() == CARD
     assert (out / "LICENSES.md").exists()
     sums = {}
     for line in (out / "SHA256SUMS").read_text().splitlines():
@@ -130,14 +132,16 @@ def test_staging_refuses_a_file_that_differs_from_its_recorded_hash(
 ) -> None:
     _write(source / "tabicl/image_qc/best.ckpt", "edited")
     with pytest.raises(ValueError, match="recorded hashes"):
-        stage(source, tmp_path / "upload", "card", "licences")
+        stage(source, tmp_path / "upload", CARD, "licences")
 
 
 def test_a_private_path_in_the_card_stops_the_release(
     source: Path, tmp_path: Path
 ) -> None:
     with pytest.raises(ValueError, match="private paths remain"):
-        stage(source, tmp_path / "upload", "see /mnt/home/someone/run", "licences")
+        stage(
+            source, tmp_path / "upload", CARD + "see /mnt/home/someone/run", "licences"
+        )
 
 
 def test_verify_refuses_a_file_list_that_differs(
@@ -168,7 +172,7 @@ def test_pickled_models_carry_a_warning_and_mitra_says_it_has_no_weights(
     source: Path, tmp_path: Path
 ) -> None:
     out = tmp_path / "upload"
-    stage(source, out, "card", "licences")
+    stage(source, out, CARD, "licences")
     for family in ("realmlp", "tabm"):
         warning = (out / family / "README.md").read_text()
         assert "Loading a\npickle can run code" in warning
@@ -177,3 +181,18 @@ def test_pickled_models_carry_a_warning_and_mitra_says_it_has_no_weights(
         "nothing of ours to\nupload but the results"
         in (out / "mitra-results/README.md").read_text()
     )
+
+
+def test_a_card_without_its_front_matter_is_refused(
+    source: Path, tmp_path: Path
+) -> None:
+    flattened = (
+        "______\n\nlicense: other\n\n# card\n"  # what a markdown formatter makes of it
+    )
+    with pytest.raises(ValueError, match="front matter"):
+        stage(source, tmp_path / "upload", flattened, "licences")
+
+
+def test_the_card_in_the_repository_has_its_front_matter() -> None:
+    card = (Path(__file__).parents[1] / "docs/hub/README.md").read_text()
+    assert card.startswith("---\nlicense:")

@@ -1,19 +1,16 @@
-______________________________________________________________________
-
+---
 license: other
 license_name: per-folder
 license_link: https://huggingface.co/d33bs/morphcerna/blob/main/LICENSES.md
 library_name: morphcerna
 tags:
-
-- biology
-- microscopy
-- fluorescence
-- segmentation
-- image-quality
-- tabular
-
-______________________________________________________________________
+  - biology
+  - microscopy
+  - fluorescence
+  - segmentation
+  - image-quality
+  - tabular
+---
 
 # morphcerna decision models
 

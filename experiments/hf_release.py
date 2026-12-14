@@ -161,6 +161,10 @@ def private_paths(folder: Path) -> list[str]:
 
 def stage(source: Path, upload: Path, card: str, licenses: str) -> dict:
     """Build the upload folder; refuse if any file fails its recorded hash."""
+    if not card.startswith("---\nlicense:"):
+        raise ValueError(
+            "the card must start with its YAML front matter (licence, tags)"
+        )
     recorded = check_recorded_hashes(source)
     if not all(recorded.values()):
         raise ValueError(f"files differ from their recorded hashes: {recorded}")
