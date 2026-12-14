@@ -27,6 +27,8 @@ from experiments.full_results import (
     _pilot_arms,
     _pilot_components,
     _rebuild_mask,
+    _summary_inputs,
+    _summary_table,
 )
 
 
@@ -271,3 +273,40 @@ def test_later_arms_note_reads_the_refit_check_and_ties_from_the_data() -> None:
         {}, {"tabdpt": arm, "realmlp": different, "tabm": arm}, refit
     )
     assert "all scored" not in note
+
+
+def test_summary_table_puts_each_model_on_one_row_with_dashes_for_missing_cohorts() -> (
+    None
+):
+    chain = {
+        "pilot": {"fixed": 0.8, "tabdpt": 0.81, "nimble2choice": 0.7},
+        "aitslab": {"fixed": 0.83, "tabdpt": 0.79},
+        "kromp": {"fixed": 0.65, "tabdpt": 0.64},
+        "bbbc038": {"fixed": 0.64},
+        "helacytonuc": {"fixed": 0.88, "tabdpt": 0.89},
+    }
+    table = _summary_table(
+        {"fixed": 0.71, "tabdpt": 0.77},
+        chain,
+        {"fixed": {"macro_f1": 0.41}},
+    )
+    body = table.split("<tbody>")[1]
+    assert body.count("<tr>") == len(chain["pilot"])
+    labels = [MODELS[name][0] for name in ("fixed", "tabdpt", "nimble2choice")]
+    assert sorted(labels, key=table.index) == labels  # most cohorts first
+    nimble = body.split(MODELS["nimble2choice"][0])[1].split("</tr>")[0]
+    assert nimble.count("<td>—</td>") == len(chain) + 1  # all but pilot chain
+    assert "<td>1</td>" in nimble
+
+
+def test_summary_inputs_add_autosegment_to_each_panel() -> None:
+    pilot = {"fixed": _pilot_score(0.2, 0.5)}
+    seg = {"fixed": {"chain_mean_f1": 0.5}}
+    external = {"fixed": {"chain_mean_f1": 0.6}}
+    panels = {name: {"fixed": {"chain_mean_f1": 0.7}} for name in ("kromp", "bbbc038")}
+    arms = {name: {"chain_mean_f1": 0.1} for name in panels}
+    three_task, chain = _summary_inputs(pilot, seg, external, panels, arms)
+    assert three_task["fixed"] == pytest.approx((0.2 + 0.8 + 0.7) / 3)
+    assert chain["aitslab"] == {"fixed": 0.6}
+    assert chain["kromp"]["autosegment"] == arms["kromp"]["chain_mean_f1"]
+    assert "autosegment" not in chain["pilot"]

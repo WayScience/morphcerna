@@ -843,11 +843,11 @@ def _autosegment_table(runs: Path) -> str:
     )
 
 
-def _lsfm_table(runs: Path) -> str:
+def _lsfm_merged(runs: Path) -> dict:
     scores = _json(runs / "coreweave-385/panel/metrics.json")["scores"]
     foundation = _json(runs / "coreweave-453/lsfm-foundation.json")["scores"]
     mitra = _json(runs / "coreweave-483/lsfm-mitra.json")["scores"]
-    merged = {
+    return {
         **scores,
         "models": {**scores["models"], **foundation["models"], **mitra["models"]},
         "defocus_errors": {
@@ -856,6 +856,10 @@ def _lsfm_table(runs: Path) -> str:
             **mitra["defocus_errors"],
         },
     }
+
+
+def _lsfm_table(runs: Path) -> str:
+    merged = _lsfm_merged(runs)
     return _table(
         "Independent light-sheet z-sweep: frozen focus models",
         (
@@ -876,6 +880,70 @@ def _lsfm_table(runs: Path) -> str:
             if model in MODELS
         ),
         sort_column=1,
+    )
+
+
+SUMMARY_CHAIN_COHORTS = (
+    ("pilot", "Pilot chain F1"),
+    ("aitslab", "Aitslab chain F1"),
+    ("kromp", "Kromp chain F1"),
+    ("bbbc038", "BBBC038 chain F1"),
+    ("helacytonuc", "HeLaCytoNuc chain F1"),
+)
+
+
+def _summary_inputs(
+    pilot: dict,
+    pilot_seg: dict,
+    external: dict,
+    panel_scores: dict[str, dict],
+    arms: dict,
+) -> tuple[dict, dict]:
+    """Collect each model's three-task score and its chain F1 on every cohort."""
+    chain = {
+        "pilot": {model: score["chain_mean_f1"] for model, score in pilot_seg.items()},
+        "aitslab": {model: s["chain_mean_f1"] for model, s in external.items()},
+    }
+    for name, scores in panel_scores.items():
+        scored = {**scores, "autosegment": arms[name]}
+        chain[name] = {model: s["chain_mean_f1"] for model, s in scored.items()}
+    three_task = {
+        model: _pilot_components(score)[3]
+        for model, score in pilot.items()
+        if model in TABLE_MODELS
+    }
+    return three_task, chain
+
+
+def _summary_table(three_task: dict, chain: dict, light_sheet: dict) -> str:
+    """One row per model, one column per cohort; a dash means it was not run."""
+    focus = {model: score["macro_f1"] for model, score in light_sheet.items()}
+    rows = []
+    for model in MODELS:
+        scores = [chain[cohort].get(model) for cohort, _ in SUMMARY_CHAIN_COHORTS]
+        cohorts = sum(value is not None for value in (*scores, focus.get(model)))
+        if cohorts:
+            values = [three_task.get(model), *scores, focus.get(model)]
+            rows.append((model, values, cohorts))
+    rows.sort(key=lambda row: (-row[2], -(row[1][0] or 0.0), MODELS[row[0]][0]))
+    return _table(
+        "All cohorts in one table",
+        (
+            "Model",
+            "Pilot three-task score",
+            *(label for _, label in SUMMARY_CHAIN_COHORTS),
+            "Light-sheet focus macro F1",
+            "Cohorts scored (of 6)",
+        ),
+        (
+            (
+                MODELS[model][0],
+                *("—" if value is None else _number(value) for value in values),
+                str(cohorts),
+            )
+            for model, values, cohorts in rows
+        ),
+        sort_column=7,
     )
 
 
@@ -1304,6 +1372,12 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
     pilot_seg["autosegment"] = arms["pilot"]
     return {
         "model_definitions": _model_definitions(),
+        "summary_table": _summary_table(
+            *_summary_inputs(
+                pilot_all, pilot_seg, external_all, _fresh_panel_scores(runs), arms
+            ),
+            _lsfm_merged(runs)["models"],
+        ),
         "overall_table": _overall_table(pilot_all),
         "later_arms_note": _later_arms_note(
             pilot_all, external_all, _json(runs / MITRA_REFIT_CHECK)

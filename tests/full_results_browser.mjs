@@ -58,14 +58,14 @@ for (const engine of [chromium, firefox]) {
     ]);
     assert.deepEqual(data.taskRows, [14, 16, 15, 16, 15, 17, 15]);
     assert.deepEqual(data.tableRows, [
-      16, 4, 14, 16, 15, 16, 15, 17, 15, 13, 13, 14, 3, 11, 10, 3, 10, 8, 32, 10,
+      20, 16, 4, 14, 16, 15, 16, 15, 17, 15, 13, 13, 14, 3, 11, 10, 3, 10, 8, 32, 10,
     ]);
     assert.equal(data.assets, 96);
     assert.deepEqual(data.scripts, ['']);
     assert.ok(data.offline && data.aligned);
     assert.equal(await page.locator('main > section').first().getAttribute('id'), 'models');
     const definitions = await page.locator('#models dt').allTextContents();
-    const leaderboard = page.locator('#overall table').first();
+    const leaderboard = page.locator('#overall table', {hasText: 'Pilot: one score across all three tasks'});
     const names = leaderboard.locator('tbody th');
     const originalOrder = await names.allTextContents();
     for (const name of originalOrder) assert.ok(definitions.includes(name));
@@ -96,6 +96,22 @@ for (const engine of [chromium, firefox]) {
     await leaderboard.getByRole('button', {name: 'Model'}).click();
     assert.equal(await names.first().textContent(), 'CatBoost');
     assert.equal(await names.last().textContent(), 'Validation-selected mix');
+    const summary = page.locator('#overall table', {hasText: 'All cohorts in one table'});
+    const summaryNames = await summary.locator('tbody th').allTextContents();
+    assert.equal(summaryNames.length, 20);
+    for (const name of summaryNames) assert.ok(definitions.includes(name), name);
+    const headings = await summary.locator('thead th').allTextContents();
+    assert.deepEqual(headings.slice(0, 2), ['Model', 'Pilot three-task score']);
+    assert.equal(headings.at(-1), 'Cohorts scored (of 6)');
+    // Sorting a cohort column puts the best score first and keeps dashes last.
+    const kromp = headings.indexOf('Kromp chain F1');
+    await summary.getByRole('button', {name: 'Kromp chain F1'}).click();
+    const column = await summary.locator('tbody tr').evaluateAll((rows, index) =>
+      rows.map(row => row.cells[index].textContent), kromp);
+    const scores = column.filter(value => value !== '—').map(Number);
+    assert.ok(scores.length > 1 && scores.length < column.length);
+    assert.deepEqual(scores, scores.toSorted((a, b) => b - a));
+    assert.ok(column.slice(scores.length).every(value => value === '—'));
     const config = page.locator('#scores table').nth(3);
     await config.getByRole('button', {name: /Configuration regret/}).click();
     const regrets = await config.locator('tbody tr').evaluateAll(rows =>
