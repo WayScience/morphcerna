@@ -15,6 +15,8 @@ from experiments.build_site import build as build_site
 from experiments.full_results import (
     FOOTPRINT_PEAKS,
     FOOTPRINT_SIZES,
+    HF_FOLDERS,
+    HF_REPO,
     MODEL_LINKS,
     MODELS,
     NO_NUMBER,
@@ -502,3 +504,41 @@ def test_servers_that_loaded_different_weights_are_refused(tmp_path: Path) -> No
     )
     with pytest.raises(ValueError, match="different amounts"):
         _footprints(runs, {"a": "fixed"})
+
+
+def test_uploaded_models_link_to_their_hugging_face_folder() -> None:
+    assert set(HF_FOLDERS) <= set(MODELS)
+    html = _model_definitions()
+    assert html.count("Trained files on Hugging Face") == len(HF_FOLDERS)
+    for folder in set(HF_FOLDERS.values()):
+        assert f'href="{HF_REPO}/tree/main/{folder}"' in html
+    # Models whose weights are upstream's have no folder to point at.
+    assert not {"tabdpt", "autosegment", "nimble", "tabicl-pretrained"} & set(
+        HF_FOLDERS
+    )
+
+
+def test_every_folder_linked_exists_in_the_release_layout(tmp_path: Path) -> None:
+    from experiments.hf_release import PICKLED, SMALL_MODELS, TASKS, layout
+
+    def touch(path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+
+    for family in (*SMALL_MODELS, "tabpfn"):
+        for task in TASKS:
+            touch(tmp_path / "models" / family / task / "x")
+    for folder in (
+        "kev3",
+        "kev-control",
+        "mitra",
+        "residual",
+        "nimble-ft/best-adapter",
+    ):
+        touch(tmp_path / folder / "x")
+    touch(tmp_path / "head.pt")
+    touch(tmp_path / "tabicl" / "x")
+    for family in PICKLED:
+        touch(tmp_path / "foundation" / family / "x")
+    folders = {name.split("/")[0] for name in layout(tmp_path)}
+    assert set(HF_FOLDERS.values()) <= folders

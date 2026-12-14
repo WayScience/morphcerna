@@ -547,10 +547,40 @@ MODEL_LINKS: dict[str, tuple[tuple[str, str], ...]] = {
 }
 
 
+HF_REPO = "https://huggingface.co/d33bs/morphcerna"
+# Folder in the Hugging Face repository that holds each model's trained files.
+# Left out: models whose weights are upstream's (pretrained TabICL, shipped Nimble,
+# TabDPT), the library-only AutoSegment, and the mix, which is three other models.
+HF_FOLDERS = {
+    "fixed": "fixed",
+    "lightgbm": "lightgbm",
+    "catboost": "catboost",
+    "tabpfn": "tabpfn-context",
+    "kev3": "kev-fine-tuned",
+    "heads-only": "kev-frozen-backbone",
+    "kev-pointer": "kev-pointer",
+    "residual": "kev-residual",
+    "tabular-linear": "kev-residual",
+    "tabicl-validation-selected": "tabicl-fine-tuned",
+    "realmlp": "realmlp",
+    "tabm": "tabm",
+    "mitra": "mitra-results",
+    "nimbleft": "nimble-fine-tuned-adapter",
+}
+
+
 def _model_links(model: str) -> str:
+    links = list(MODEL_LINKS[model])
+    if model in HF_FOLDERS:
+        links.append(
+            (
+                "Trained files on Hugging Face",
+                f"{HF_REPO}/tree/main/{HF_FOLDERS[model]}",
+            )
+        )
     anchors = " · ".join(
         f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
-        for label, url in MODEL_LINKS[model]
+        for label, url in links
     )
     return f'<span class="links">Learn more: {anchors}</span>'
 

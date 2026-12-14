@@ -54,6 +54,7 @@ footer { border-top: 1px solid #343e4c; padding-top: 16px; color: #bcc8d9; }
 <header>
 <h1><a href="https://github.com/d33bs/morphcerna">morphcerna</a> results</h1>
 <p class="lede">This benchmark compares decisions about image focus, segmentation algorithms, and their configurations. The models use measurements from each image to make those decisions.</p>
+<p class="lede">The trained models are on Hugging Face: <a href="https://huggingface.co/d33bs/morphcerna">d33bs/morphcerna</a>. Each model below links to its own folder.</p>
 <nav aria-label="On this page"><a href="#models">Models</a><a href="#overall">Overall scores</a><a href="#scores">Task scores</a><a href="#fresh">Newer panels</a><a href="#examples">Segmentation examples</a><a href="#focus">Focus examples</a><a href="#details">More results</a></nav>
 </header>
 <section id="models">
@@ -67,7 +68,7 @@ $model_definitions
 <p>Focus macro F1 gives both focus classes equal weight. Algorithm F1 scores the best mask the chosen algorithm can produce within the grid. Configuration F1 scores the model’s chosen configuration for each algorithm and averages the two. Both segmentation scores use instance F1, which measures agreement with individual nuclei annotations.</p>
 <p>This score summarizes separate pilot tests. It does not measure an end-to-end workflow. The independent test has no focus labels, so it has no three-task score.</p>
 <h3 id="all-cohorts">All cohorts in one table</h3>
-<p>Each row is one model. Each column is one cohort. A dash means the model was not run on that cohort. The three-task score is the pilot score below. The other columns are chain F1 (algorithm choice and configuration together) on each segmentation cohort, and focus macro F1 on the light-sheet z-sweep. Columns are not averaged, because the models were run on different cohorts.</p>
+<p>Each row is one model. Each column is one cohort. A cell that says n/a means the model has no such step. One that says not run was never run on that cohort. Point at either to read why. The three-task score is the pilot score below. The other columns are chain F1 (algorithm choice and configuration together) on each segmentation cohort, and focus macro F1 on the light-sheet z-sweep. Columns are not averaged, because the models were run on different cohorts.</p>
 $summary_table
 $footprint_note
 $gaps_note
