@@ -135,6 +135,39 @@ PILOT_MODELS: tuple[str, ...] = (
     "tabicl-validation-selected",
     "composed",
 )
+# Arms scored later on the same pilot test fields and the same Aitslab fields.
+PILOT_ARMS: tuple[str, ...] = (
+    "tabdpt",
+    "realmlp",
+    "tabm",
+    "mitra",
+    "nimble2choice",
+    "nimbleft",
+)
+TABLE_MODELS = (*PILOT_MODELS, *PILOT_ARMS)
+PILOT_ARM_FILES = (
+    (
+        ("tabdpt", "realmlp", "tabm"),
+        "coreweave-567/pilot-tabular-metrics.json",
+        "coreweave-567/aits-tabular-metrics.json",
+    ),
+    (
+        ("mitra",),
+        "coreweave-570/pilot-mitra-metrics.json",
+        "coreweave-570/aits-mitra-metrics.json",
+    ),
+    (
+        ("nimble2choice",),
+        "coreweave-569/pilot-nimble2choice-metrics.json",
+        "coreweave-569/aits-nimble2choice-metrics.json",
+    ),
+    (
+        ("nimbleft",),
+        "coreweave-569/pilot-nimbleft-metrics.json",
+        "coreweave-569/aits-nimbleft-metrics.json",
+    ),
+)
+MITRA_REFIT_CHECK = "coreweave-570/refit-check.json"
 TASKS: tuple[str, ...] = ("image_qc", "algorithm_selection", "parameter_configuration")
 QC, SEG = "BBBC006v1", "BBBC039v1"
 REFERENCE = "#6ba2ff"
@@ -509,11 +542,15 @@ def _model_definitions() -> str:
     return f"<dl>{items}</dl>"
 
 
-def _pilot_components(score: dict) -> tuple[float, float, float, float]:
-    focus = float(score[QC]["overall"]["macro_f1"])
+def _pilot_components(
+    score: dict,
+) -> tuple[float | None, float, float, float | None]:
     seg = score[SEG]
     algorithm = float(seg["mean_oracle_f1"] - seg["algorithm_regret"])
     configuration = float(seg["parameter_mean_f1"])
+    if QC not in score:  # Nimble chooses the algorithm only; it has no focus step.
+        return None, algorithm, configuration, None
+    focus = float(score[QC]["overall"]["macro_f1"])
     return focus, algorithm, configuration, mean((focus, algorithm, configuration))
 
 
@@ -521,10 +558,10 @@ def _overall_table(scores: dict) -> str:
     rows = [
         (MODELS[key][0], *_pilot_components(score))
         for key, score in scores.items()
-        if key in PILOT_MODELS
+        if key in TABLE_MODELS
     ]
-    rows.sort(key=lambda row: (-row[-1], row[0]))
-    return _table(
+    rows.sort(key=lambda row: (row[-1] is None, -(row[-1] or 0.0), row[0]))
+    table = _table(
         "Pilot: one score across all three tasks",
         (
             "Model",
@@ -533,9 +570,15 @@ def _overall_table(scores: dict) -> str:
             "Configuration F1",
             "Overall score ↑",
         ),
-        rows,
+        [tuple("—" if value is None else value for value in row) for row in rows],
         sort_column=4,
     )
+    if any(row[-1] is None for row in rows):
+        table += (
+            "<p>A dash means the model has no focus step, so it has no "
+            "three-task score. Nimble chooses only the algorithm.</p>"
+        )
+    return table
 
 
 def _focus_table(scores: dict) -> str:
@@ -565,7 +608,7 @@ def _focus_table(scores: dict) -> str:
                 ),
             )
             for model, score in scores.items()
-            if model in PILOT_MODELS
+            if model in TABLE_MODELS and QC in score
         ),
     )
 
@@ -591,7 +634,7 @@ def _segmentation_tables(pilot: dict, external: dict, task: str) -> str:
                     *(_number(score[key]) for key in keys),
                 )
                 for model, score in scores.items()
-                if model in PILOT_MODELS
+                if model in TABLE_MODELS
             ),
         )
         for cohort, scores in (
@@ -1069,6 +1112,64 @@ def _nimble_note(panels: dict, training: dict, answers: dict) -> str:
     return text
 
 
+def _pilot_arms(
+    runs: Path, test_sha: str, pilot_fixed: dict, external_fixed: dict
+) -> tuple[dict, dict]:
+    """Load the later arms' pilot and Aitslab scores, checked against the fixed rows."""
+    pilot: dict[str, dict] = {}
+    external: dict[str, dict] = {}
+    for names, pilot_file, external_file in PILOT_ARM_FILES:
+        receipt = _json(runs / pilot_file)
+        if receipt["test_table_sha256"] != test_sha:
+            raise ValueError(f"{pilot_file} used a different pilot test table")
+        results = _json(runs / external_file)["results"]
+        if results["fixed"]["per_field"] != external_fixed["per_field"]:
+            raise ValueError(f"{external_file} was scored on different Aitslab rows")
+        for arm in names:
+            rows = [
+                row["image_id"] for row in receipt["results"][arm][SEG]["per_field"]
+            ]
+            if rows != [row["image_id"] for row in pilot_fixed["per_field"]]:
+                raise ValueError(f"{arm} was scored on different pilot fields")
+            pilot[arm] = receipt["results"][arm]
+            external[arm] = results[arm]
+    return pilot, external
+
+
+def _later_arms_note(pilot: dict, external: dict, refit: dict) -> str:
+    """Say how the later arms were added, using only their saved numbers."""
+    text = (
+        "<p>TabDPT, RealMLP, TabM, Mitra-v2 and the two Nimble rows were added to "
+        "the pilot and Aitslab results after the first release. They use the same "
+        "pilot test fields, Aitslab fields and metrics as every other row. The "
+        "tabular models were fitted on the pilot training rows only. Nimble "
+        "chooses only the algorithm; its parameters come from the fixed recipe.</p>"
+    )
+    same = {
+        task: refit["tasks"][task]["same_choice_share"]
+        for task in ("algorithm_selection", "parameter_configuration")
+    }
+    text += (
+        "<p>The first Mitra-v2 fit was not saved, so it was fitted again for these "
+        f"rows. On {refit['panel'].title()}, the refit made the same algorithm "
+        f"choice as the first fit on {same['algorithm_selection']:.0%} of fields "
+        "and the same configuration choice on "
+        f"{same['parameter_configuration']:.0%}.</p>"
+    )
+    tabular = {
+        arm: external[arm]["chain_mean_f1"] for arm in ("tabdpt", "realmlp", "tabm")
+    }
+    if len({round(value, 9) for value in tabular.values()}) == 1:
+        count = external["tabdpt"]["n"]
+        text += (
+            f"<p>On Aitslab ({count} fields) TabDPT, RealMLP and TabM all scored "
+            f"{next(iter(tabular.values())):.3f}. Their probabilities differ, but "
+            "they made the same algorithm and configuration choices on every "
+            "field.</p>"
+        )
+    return text
+
+
 def _fresh_panel_scores(runs: Path) -> dict[str, dict]:
     scores = {
         "kromp": _json(runs / "coreweave-kromp-chain/panel/metrics.json")["results"],
@@ -1158,6 +1259,16 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
     if external.keys() != expected_external:
         raise ValueError("external model set differs from the report")
     external = {model: external[model] for model in MODELS if model in external}
+    test_sha = metrics["split_audit"]["tables"]["test"]["sha256"]
+    later_pilot, later_external = _pilot_arms(
+        runs, test_sha, pilot["fixed"][SEG], external["fixed"]
+    )
+    pilot_all = {**pilot, **later_pilot}
+    external_all = {
+        model: {**external, **later_external}[model]
+        for model in MODELS
+        if model in {**external, **later_external}
+    }
     for name, digest in BBBC039_SHA256.items():
         if sha256(data / "bbbc039" / name) != digest:
             raise ValueError(f"pilot archive hash differs: {name}")
@@ -1178,7 +1289,7 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
         _require_match(qc_metrics(labels, values), pilot[model][QC]["overall"], model)
     audit = _json(runs / "coreweave-272/audit.json")
     changed = sum(row["changed_elements"] > 0 for row in audit["adapter"].values())
-    pilot_seg = {model: score[SEG] for model, score in pilot.items()}
+    pilot_seg = {model: score[SEG] for model, score in pilot_all.items()}
     fresh_fixed = {
         "pilot": pilot_seg["fixed"],
         "kromp": _json(runs / "coreweave-kromp-chain/panel/metrics.json")["results"][
@@ -1193,20 +1304,23 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
     pilot_seg["autosegment"] = arms["pilot"]
     return {
         "model_definitions": _model_definitions(),
-        "overall_table": _overall_table(pilot),
+        "overall_table": _overall_table(pilot_all),
+        "later_arms_note": _later_arms_note(
+            pilot_all, external_all, _json(runs / MITRA_REFIT_CHECK)
+        ),
         "autosegment_overall": _autosegment_overall(
             arms, pilot_seg, _fresh_panel_scores(runs)
         ),
-        "focus_table": _focus_table(pilot),
+        "focus_table": _focus_table(pilot_all),
         "algorithm_tables": _segmentation_tables(
-            pilot_seg, external, "algorithm_selection"
+            pilot_seg, external_all, "algorithm_selection"
         ),
         "configuration_tables": _segmentation_tables(
-            pilot_seg, external, "parameter_configuration"
+            pilot_seg, external_all, "parameter_configuration"
         ),
         "pilot_chain": _chain_table(pilot_seg, "Pilot · BBBC039v1"),
         "external_chain": _chain_table(
-            external, "Independent test · Aitslab-bioimaging1"
+            external_all, "Independent test · Aitslab-bioimaging1"
         ),
         "focus_examples": _focus_examples(
             data / "bbbc006", focus, {m: probabilities[m] for m in PILOT_MODELS}

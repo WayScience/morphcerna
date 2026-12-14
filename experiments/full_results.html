@@ -66,6 +66,7 @@ $model_definitions
 <p>Focus macro F1 gives both focus classes equal weight. Algorithm F1 scores the best mask the chosen algorithm can produce within the grid. Configuration F1 scores the model’s chosen configuration for each algorithm and averages the two. Both segmentation scores use instance F1, which measures agreement with individual nuclei annotations.</p>
 <p>This score summarizes separate pilot tests. It does not measure an end-to-end workflow. The independent test has no focus labels, so it has no three-task score.</p>
 $overall_table
+$later_arms_note
 <p>Also included: the shipped CP Anywhere AutoSegment selector, scored on
 every panel with reference masks using the same instance-F1 metric. It
 makes one segmentation decision per image without any training.</p>
@@ -149,7 +150,8 @@ for (const table of document.querySelectorAll('#overall table, #scores table')) 
   headers.forEach((header, column) => {
     const label = header.textContent;
     const values = new Map(rows.map(row => [row, row.cells[column].dataset.value ?? row.cells[column].textContent]));
-    const numeric = [...values.values()].every(value => value.trim() !== '' && Number.isFinite(Number(value)));
+    const missing = value => value.trim() === '—';
+    const numeric = [...values.values()].every(value => missing(value) || (value.trim() !== '' && Number.isFinite(Number(value))));
     if (!numeric && column !== 0) return;
     const button = document.createElement('button');
     button.type = 'button';
@@ -163,8 +165,13 @@ for (const table of document.querySelectorAll('#overall table, #scores table')) 
       const ordered = [...rows].sort((a, b) => {
         const left = values.get(a);
         const right = values.get(b);
+        const byName = a.cells[0].textContent.localeCompare(b.cells[0].textContent);
+        if (numeric && (missing(left) || missing(right))) {
+          // Rows without a score stay at the bottom in either direction.
+          return (missing(left) - missing(right)) || byName;
+        }
         const difference = numeric ? Number(left) - Number(right) : left.localeCompare(right);
-        return (ascending ? difference : -difference) || a.cells[0].textContent.localeCompare(b.cells[0].textContent);
+        return (ascending ? difference : -difference) || byName;
       });
       body.append(...ordered);
     });

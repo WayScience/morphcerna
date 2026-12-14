@@ -56,9 +56,9 @@ for (const engine of [chromium, firefox]) {
       '1. Focus quality', '2. Algorithm selection', '3. Parameter configuration',
       'Combined segmentation result',
     ]);
-    assert.deepEqual(data.taskRows, [10, 10, 9, 10, 9, 11, 9]);
+    assert.deepEqual(data.taskRows, [14, 16, 15, 16, 15, 17, 15]);
     assert.deepEqual(data.tableRows, [
-      10, 4, 10, 10, 9, 10, 9, 11, 9, 13, 13, 14, 3, 11, 10, 3, 10, 8, 32, 10,
+      16, 4, 14, 16, 15, 16, 15, 17, 15, 13, 13, 14, 3, 11, 10, 3, 10, 8, 32, 10,
     ]);
     assert.equal(data.assets, 96);
     assert.deepEqual(data.scripts, ['']);
@@ -69,28 +69,39 @@ for (const engine of [chromium, firefox]) {
     const names = leaderboard.locator('tbody th');
     const originalOrder = await names.allTextContents();
     for (const name of originalOrder) assert.ok(definitions.includes(name));
-    assert.equal(originalOrder[0], 'CatBoost');
-    assert.equal(originalOrder.at(-1), 'Kev frozen backbone');
+    assert.equal(originalOrder[0], 'RealMLP TD');
     const components = await leaderboard.locator('tbody tr').evaluateAll(rows =>
       rows.map(row => [...row.querySelectorAll('td')].map(cell => Number(cell.dataset.value))));
-    for (const [focus, algorithm, configuration, overall] of components) {
+    // Nimble chooses only the algorithm: no focus score, so no three-task score.
+    const scored = components.filter(row => row.every(Number.isFinite));
+    assert.equal(scored.length, originalOrder.length - 2);
+    assert.ok(originalOrder.slice(scored.length).every(name => name.startsWith('Nimble')));
+    assert.equal(originalOrder.at(scored.length - 1), 'Kev frozen backbone');
+    for (const [focus, algorithm, configuration, overall] of scored) {
       assert.ok(Math.abs((focus + algorithm + configuration) / 3 - overall) < 1e-12);
     }
-    assert.deepEqual(components.map(row => row.at(-1)),
-      components.map(row => row.at(-1)).toSorted((a, b) => b - a));
+    assert.deepEqual(scored.map(row => row.at(-1)),
+      scored.map(row => row.at(-1)).toSorted((a, b) => b - a));
     const overall = leaderboard.getByRole('button', {name: /Overall score/});
     await overall.focus();
     await page.keyboard.press('Enter');
     assert.equal(await names.first().textContent(), 'Kev frozen backbone');
     assert.equal(await leaderboard.locator('[aria-sort]').getAttribute('aria-sort'), 'ascending');
+    // Models without a score stay at the bottom in either direction.
+    assert.ok((await names.allTextContents()).slice(scored.length).every(name => name.startsWith('Nimble')));
     await overall.click();
-    assert.deepEqual(await names.allTextContents(), originalOrder);
+    assert.deepEqual((await names.allTextContents()).slice(0, scored.length),
+      originalOrder.slice(0, scored.length));
+    assert.ok((await names.allTextContents()).slice(scored.length).every(name => name.startsWith('Nimble')));
     await leaderboard.getByRole('button', {name: 'Model'}).click();
     assert.equal(await names.first().textContent(), 'CatBoost');
     assert.equal(await names.last().textContent(), 'Validation-selected mix');
     const config = page.locator('#scores table').nth(3);
     await config.getByRole('button', {name: /Configuration regret/}).click();
-    assert.equal(await config.locator('tbody th').first().textContent(), 'Fixed recipe');
+    const regrets = await config.locator('tbody tr').evaluateAll(rows =>
+      rows.map(row => Number(row.cells[row.cells.length - 1].textContent)));
+    assert.ok(regrets.length > 1 && regrets.every(Number.isFinite));
+    assert.deepEqual(regrets, regrets.toSorted((a, b) => a - b));
     assert.match(data.scoreText, /0\.833/);
     assert.match(data.scoreText, /0\.821/);
     assert.match(data.scoreText, /0\.792/);

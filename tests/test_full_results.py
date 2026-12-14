@@ -16,10 +16,15 @@ from experiments.full_results import (
     MODEL_LINKS,
     MODELS,
     PANEL_NAMES,
+    PILOT_ARM_FILES,
+    PILOT_ARMS,
+    _later_arms_note,
     _model_definitions,
     _nimble_arms,
     _nimble_note,
     _outline_image,
+    _overall_table,
+    _pilot_arms,
     _pilot_components,
     _rebuild_mask,
 )
@@ -167,3 +172,102 @@ def test_definitions_render_each_link_as_an_anchor() -> None:
         for label, url in links:
             assert f'<a href="{url}">{label}</a>' in html
     assert html.count("Learn more:") == len(MODELS)
+
+
+def _pilot_score(focus: float | None, chain: float) -> dict:
+    score = {
+        "BBBC039v1": {
+            "mean_oracle_f1": 0.9,
+            "algorithm_regret": 0.1,
+            "parameter_mean_f1": 0.7,
+            "chain_mean_f1": chain,
+        }
+    }
+    if focus is not None:
+        score["BBBC006v1"] = {"overall": {"macro_f1": focus}}
+    return score
+
+
+def test_a_model_without_a_focus_step_has_no_three_task_score() -> None:
+    focus, algorithm, configuration, overall = _pilot_components(
+        _pilot_score(None, 0.5)
+    )
+    assert (focus, overall) == (None, None)
+    assert (algorithm, configuration) == pytest.approx((0.8, 0.7))
+
+
+def test_overall_table_lists_models_without_a_focus_score_last() -> None:
+    table = _overall_table(
+        {
+            "nimble2choice": _pilot_score(None, 0.5),
+            "fixed": _pilot_score(0.2, 0.5),
+            "tabdpt": _pilot_score(0.9, 0.5),
+        }
+    )
+    labels = [MODELS[name][0] for name in ("tabdpt", "fixed", "nimble2choice")]
+    assert sorted(labels, key=table.index) == labels
+    assert "no focus step" in table
+    assert "<td>—</td>" in table
+
+
+def _arm_files(tmp_path: Path, sha: str, fixed_rows: list[dict]) -> Path:
+    runs = tmp_path / "runs"
+    for names, pilot_file, external_file in PILOT_ARM_FILES:
+        (runs / pilot_file).parent.mkdir(parents=True, exist_ok=True)
+        pilot_rows = [{"image_id": f"f{i}"} for i in range(2)]
+        (runs / pilot_file).write_text(
+            json.dumps(
+                {
+                    "test_table_sha256": sha,
+                    "results": {
+                        name: {"BBBC039v1": {"per_field": pilot_rows}} for name in names
+                    },
+                }
+            )
+        )
+        (runs / external_file).write_text(
+            json.dumps(
+                {
+                    "results": {
+                        "fixed": {"per_field": fixed_rows},
+                        **{name: {"chain_mean_f1": 0.5} for name in names},
+                    }
+                }
+            )
+        )
+    return runs
+
+
+def test_later_arms_load_only_when_scored_on_the_same_rows(tmp_path: Path) -> None:
+    rows = [{"image_id": "a", "instance_f1": 0.5}]
+    runs = _arm_files(tmp_path, "sha", rows)
+    fixed = {"per_field": [{"image_id": "f0"}, {"image_id": "f1"}]}
+    pilot, external = _pilot_arms(runs, "sha", fixed, {"per_field": rows})
+    assert set(pilot) == set(PILOT_ARMS) == set(external)
+    with pytest.raises(ValueError, match="different pilot test table"):
+        _pilot_arms(runs, "other", fixed, {"per_field": rows})
+    with pytest.raises(ValueError, match="different Aitslab rows"):
+        _pilot_arms(runs, "sha", fixed, {"per_field": [{"image_id": "b"}]})
+    with pytest.raises(ValueError, match="different pilot fields"):
+        _pilot_arms(
+            runs, "sha", {"per_field": [{"image_id": "z"}]}, {"per_field": rows}
+        )
+
+
+def test_later_arms_note_reads_the_refit_check_and_ties_from_the_data() -> None:
+    refit = {
+        "panel": "kromp",
+        "tasks": {
+            "algorithm_selection": {"same_choice_share": 1.0},
+            "parameter_configuration": {"same_choice_share": 0.75},
+        },
+    }
+    arm = {"chain_mean_f1": 0.792, "n": 10}
+    note = _later_arms_note({}, {"tabdpt": arm, "realmlp": arm, "tabm": arm}, refit)
+    assert "Kromp" in note and "100%" in note and "75%" in note
+    assert "all scored 0.792" in note
+    different = {**arm, "chain_mean_f1": 0.7}
+    note = _later_arms_note(
+        {}, {"tabdpt": arm, "realmlp": different, "tabm": arm}, refit
+    )
+    assert "all scored" not in note

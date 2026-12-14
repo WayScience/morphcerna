@@ -53,6 +53,9 @@ declare -A inputs=(
   [kromp]="$home/independent-panel.jjWUUNsN/connected-panel/inputs.npz"
   [bbbc038]="$home/bbbc038-panel.rPS59j7k/panel/inputs.npz"
 )
+# Extra panels can be added as EXTRA_INPUTS="name=path ..." and listed in PANELS.
+for extra in ${EXTRA_INPUTS:-}; do inputs[${extra%%=*}]=${extra#*=}; done
+panels=${PANELS:-helacytonuc kromp bbbc038}
 healthy() {
   timeout 20 "$py" -c "import httpx; print(httpx.get('http://127.0.0.1:8000/health').status_code)" 2>/dev/null | grep -q 200
 }
@@ -96,7 +99,7 @@ for spec in "$@"; do
   grep "server_args=" "$run/serve-$tag.log" | tail -1 | grep -o \
     "'\(model_path\|attention_backend\|disable_flashinfer_autotune\)': [^,]*" \
     > "$run/server-args-$tag.txt"
-  for panel in helacytonuc kromp bbbc038; do
+  for panel in $panels; do
     "$py" -m experiments.nimble_client "${inputs[$panel]}" \
       "$run/answers-$tag-$panel.json" --ready "$model/READY.json" \
       --label "Nimble 9B v3 $tag, two-choice prompt"
