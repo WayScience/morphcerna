@@ -45,6 +45,7 @@ references:
       - name: "Broad Bioimage Benchmark Collection"
     url: "https://bbbc.broadinstitute.org/BBBC006"
     scope: "Focus task: training, validation and test wells."
+    license: CC0-1.0
     notes: >-
       Images of U2OS cells at several focal planes, with expert in-focus
       labels. The data page says the author waived copyright on the images and
