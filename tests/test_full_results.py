@@ -13,11 +13,16 @@ from PIL import Image
 
 from experiments.build_site import build as build_site
 from experiments.full_results import (
+    FOOTPRINT_PEAKS,
+    FOOTPRINT_SIZES,
     MODEL_LINKS,
     MODELS,
     PANEL_NAMES,
     PILOT_ARM_FILES,
     PILOT_ARMS,
+    TASKS,
+    _footprint_cells,
+    _footprints,
     _later_arms_note,
     _model_definitions,
     _nimble_arms,
@@ -27,6 +32,7 @@ from experiments.full_results import (
     _pilot_arms,
     _pilot_components,
     _rebuild_mask,
+    _size_text,
     _summary_inputs,
     _summary_table,
 )
@@ -285,18 +291,24 @@ def test_summary_table_puts_each_model_on_one_row_with_dashes_for_missing_cohort
         "bbbc038": {"fixed": 0.64},
         "helacytonuc": {"fixed": 0.88, "tabdpt": 0.89},
     }
+    footprints = {"fixed": {"storage": 6_000, "memory": (156_000_000, "RAM")}}
     table = _summary_table(
         {"fixed": 0.71, "tabdpt": 0.77},
         chain,
         {"fixed": {"macro_f1": 0.41}},
+        footprints,
     )
     body = table.split("<tbody>")[1]
     assert body.count("<tr>") == len(chain["pilot"])
     labels = [MODELS[name][0] for name in ("fixed", "tabdpt", "nimble2choice")]
     assert sorted(labels, key=table.index) == labels  # most cohorts first
     nimble = body.split(MODELS["nimble2choice"][0])[1].split("</tr>")[0]
-    assert nimble.count("<td>—</td>") == len(chain) + 1  # all but pilot chain
     assert "<td>1</td>" in nimble
+    # A model with a measurement shows it; one without shows dashes.
+    fixed = body.split(MODELS["fixed"][0])[1].split("</tr>")[0]
+    assert '<td data-value="6000.0">6 KB</td>' in fixed
+    assert '<td data-value="156000000.0">156 MB RAM</td>' in fixed
+    assert nimble.count("<td>—</td>") == len(chain) + 1 + 2
 
 
 def test_summary_inputs_add_autosegment_to_each_panel() -> None:
@@ -310,3 +322,134 @@ def test_summary_inputs_add_autosegment_to_each_panel() -> None:
     assert chain["aitslab"] == {"fixed": 0.6}
     assert chain["kromp"]["autosegment"] == arms["kromp"]["chain_mean_f1"]
     assert "autosegment" not in chain["pilot"]
+
+
+def test_sizes_read_in_the_unit_that_keeps_two_or_three_digits() -> None:
+    assert _size_text(6_472) == "6 KB"
+    assert _size_text(302_735_005) == "303 MB"
+    assert _size_text(1_804_834_572) == "1.8 GB"
+
+
+def test_a_model_without_a_measurement_shows_dashes() -> None:
+    assert _footprint_cells(None) == ("—", "—")
+    storage, memory = _footprint_cells(
+        {"storage": 2_000_000, "memory": (5_000_000_000, "GPU")}
+    )
+    assert storage == ("2 MB", 2_000_000.0)
+    assert memory == ("5.0 GB GPU", 5_000_000_000.0)
+
+
+def _write(path: Path, content: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content if isinstance(content, str) else json.dumps(content))
+
+
+def _footprint_runs(tmp_path: Path) -> Path:
+    runs = tmp_path / "runs"
+    sizes = {
+        name: {"bytes": size, "files": {}}
+        for name, size in {
+            "fixed": 10,
+            "lightgbm": 200,
+            "catboost": 30,
+            "tabpfn": 4,
+            "kev3": 5,
+            "heads-only": 5,
+            "kev-pointer": 6,
+            "residual": 7,
+            "tabular-linear": 7,
+            "autosegment": 8,
+            "nimble": 90,
+            "nimble2choice": 90,
+            "nimbleft": 91,
+            "tabdpt": 11,
+            "realmlp": 12,
+            "tabm": 13,
+            "mitra": 14,
+            "tabicl-pretrained": 15,
+            "tabicl-validation-selected": 16,
+        }.items()
+    }
+    _write(runs / FOOTPRINT_SIZES, sizes)
+    peaks = [
+        {"family": family, "task": task, "peak_rss_bytes": base + index}
+        for family, base in (
+            ("tabdpt", 1000),
+            ("realmlp", 900),
+            ("tabm", 800),
+            ("tabicl-pretrained", 700),
+            ("tabicl-finetuned", 750),
+        )
+        for index, task in enumerate(TASKS)
+    ]
+    peaks.append({"family": "kev-pointer", "task": "all", "peak_rss_bytes": 5000})
+    tabular, pointer = peaks[:-1], peaks[-1:]
+    _write(
+        runs / FOOTPRINT_PEAKS[0],
+        "\n".join(json.dumps(row) for row in tabular) + "\n",
+    )
+    _write(runs / FOOTPRINT_PEAKS[2], json.dumps(pointer[0]) + "\n")
+    mitra = [
+        {"family": "mitra", "task": task, "peak_rss_bytes": 3000 + index}
+        for index, task in enumerate(TASKS)
+    ]
+    log = "[mitra-finetune] view=baseline epochs=50 elapsed=35.1s\n"
+    _write(
+        runs / FOOTPRINT_PEAKS[1],
+        log + "\n".join(json.dumps(row) for row in mitra) + "\n",
+    )
+    timings = {
+        family: {"peak_rss_bytes": size}
+        for family, size in (
+            ("fixed", 100),
+            ("lightgbm", 200),
+            ("catboost", 300),
+            ("tabpfn", 400),
+        )
+    }
+    _write(runs / "coreweave-263/benchmark/metrics.json", {"timings": timings})
+    _write(
+        runs / "coreweave-263/benchmark/kev-test.timing.json", {"peak_rss_bytes": 5400}
+    )
+    _write(runs / "coreweave-272/control.timing.json", {"peak_rss_bytes": 5420})
+    _write(runs / "coreweave-431/autosegment.json", {"peak_memory_kib": 2})
+    gpu = {"weights_gpu_gb": 16.74, "kv_cache_reserved_gb": 103.6}
+    _write(runs / "coreweave-569/nimble-gpu.json", {"shipped": gpu, "ft": gpu})
+    return runs
+
+
+def test_footprints_combine_per_task_peaks_the_way_each_model_runs(
+    tmp_path: Path,
+) -> None:
+    selected = {
+        "image_qc": "lightgbm",
+        "algorithm_selection": "fixed",
+        "parameter_configuration": "catboost",
+    }
+    found = _footprints(_footprint_runs(tmp_path), selected)
+    # The largest task is shown.
+    assert found["tabdpt"]["memory"] == (1002, "RAM")
+    assert found["mitra"]["memory"] == (3002, "RAM")
+    # Fine-tuned weights for focus and algorithm, original for configuration.
+    assert found["tabicl-validation-selected"]["memory"] == (751, "RAM")
+    assert found["tabicl-pretrained"]["memory"] == (702, "RAM")
+    # Models that reuse the pointer's forward pass show its memory.
+    assert (
+        found["residual"]["memory"] == found["kev-pointer"]["memory"] == (5000, "RAM")
+    )
+    assert found["autosegment"]["memory"] == (2048, "RAM")
+    for name in ("nimble", "nimble2choice", "nimbleft"):
+        assert found[name]["memory"] == (16_740_000_000, "GPU")
+    # One model per task: sizes add up, memory is the largest.
+    assert found["composed"]["storage"] == 200 + 10 + 30
+    assert found["composed"]["memory"] == (300, "RAM")
+
+
+def test_servers_that_loaded_different_weights_are_refused(tmp_path: Path) -> None:
+    runs = _footprint_runs(tmp_path)
+    _write(
+        runs / "coreweave-569/nimble-gpu.json",
+        {"shipped": {"weights_gpu_gb": 16.7}, "ft": {"weights_gpu_gb": 17.2}},
+    )
+    with pytest.raises(ValueError, match="different amounts"):
+        _footprints(runs, {"a": "fixed"})

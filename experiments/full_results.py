@@ -187,7 +187,10 @@ def _interval(values: list[float] | None) -> str:
     return " to ".join(f"{value:+.3f}" for value in values) if values else "—"
 
 
-def _score_cell(value: str | float) -> str:
+def _score_cell(value: str | float | tuple[str, float]) -> str:
+    if isinstance(value, tuple):  # text to show, number to sort by
+        text, number = value
+        return f'<td data-value="{number!r}">{escape(text)}</td>'
     if isinstance(value, float):
         return f'<td data-value="{value!r}">{value:.5f}</td>'
     return f"<td>{escape(str(value))}</td>"
@@ -196,7 +199,7 @@ def _score_cell(value: str | float) -> str:
 def _table(
     title: str,
     headings: tuple[str, ...],
-    rows: Iterable[Iterable[str | float]],
+    rows: Iterable[Iterable[str | float | tuple[str, float]]],
     *,
     sort_column: int | None = None,
 ) -> str:
@@ -892,6 +895,155 @@ SUMMARY_CHAIN_COHORTS = (
 )
 
 
+FOOTPRINT_SIZES = "coreweave-581/sizes.json"
+FOOTPRINT_PEAKS = (
+    "coreweave-581/peaks.jsonl",
+    "coreweave-582/peaks.jsonl",
+    "coreweave-583/peaks.jsonl",
+)
+TABICL_WEIGHTS = "coreweave-581/tabicl-weights.json"
+NIMBLE_GPU = "coreweave-569/nimble-gpu.json"
+# Models whose memory is read from earlier receipts of fresh CPU processes.
+KEV_TIMINGS = {
+    "kev3": "coreweave-263/benchmark/kev-test.timing.json",
+    "heads-only": "coreweave-272/control.timing.json",
+}
+POINTER_PROXIES = ("residual", "tabular-linear")  # reuse the pointer's forward pass
+
+
+KB, MB, GB = 1e3, 1e6, 1e9
+
+
+def _size_text(size: float) -> str:
+    if size < MB:
+        return f"{size / KB:.0f} KB"
+    if size < GB:
+        return f"{size / MB:.0f} MB"
+    return f"{size / GB:.1f} GB"
+
+
+def _peaks(runs: Path) -> dict[tuple[str, str], int]:
+    """Read the peak memory of each fresh worker process, by model and task."""
+    found: dict[tuple[str, str], int] = {}
+    for relative in FOOTPRINT_PEAKS:
+        for line in (runs / relative).read_text().splitlines():
+            if not line.startswith("{"):  # Mitra's log lines share the file
+                continue
+            row = json.loads(line)
+            found[row["family"], row["task"]] = row["peak_rss_bytes"]
+    return found
+
+
+def _worst(peaks: dict[tuple[str, str], int], family: str, tasks: Iterable[str]) -> int:
+    return max(peaks[family, task] for task in tasks)
+
+
+def _memory(runs: Path, selected: dict[str, str]) -> dict[str, tuple[int, str]]:
+    """Peak memory per model: bytes and the device the number was measured on."""
+    peaks = _peaks(runs)
+    memory: dict[str, tuple[int, str]] = {}
+    for family in ("tabdpt", "realmlp", "tabm", "mitra"):
+        memory[family] = (_worst(peaks, family, TASKS), "RAM")
+    memory["tabicl-pretrained"] = (_worst(peaks, "tabicl-pretrained", TASKS), "RAM")
+    # Validation kept the fitted weights for two tasks and the original for the third.
+    memory["tabicl-validation-selected"] = (
+        max(
+            peaks["tabicl-finetuned", "image_qc"],
+            peaks["tabicl-finetuned", "algorithm_selection"],
+            peaks["tabicl-pretrained", "parameter_configuration"],
+        ),
+        "RAM",
+    )
+    memory["kev-pointer"] = (peaks["kev-pointer", "all"], "RAM")
+    for proxy in POINTER_PROXIES:
+        memory[proxy] = memory["kev-pointer"]
+    timings = _json(runs / "coreweave-263/benchmark/metrics.json")["timings"]
+    for family, timing in timings.items():
+        memory[family] = (timing["peak_rss_bytes"], "RAM")
+    for family, relative in KEV_TIMINGS.items():
+        memory[family] = (_json(runs / relative)["peak_rss_bytes"], "RAM")
+    receipt = _json(runs / "coreweave-431/autosegment.json")
+    memory["autosegment"] = (receipt["peak_memory_kib"] * 1024, "RAM")
+    amounts = {value["weights_gpu_gb"] for value in _json(runs / NIMBLE_GPU).values()}
+    if len(amounts) != 1:
+        raise ValueError("the two Nimble servers loaded different amounts of weights")
+    for name in ("nimble", "nimble2choice", "nimbleft"):
+        memory[name] = (round(next(iter(amounts)) * 1e9), "GPU")
+    # The validation-selected mix runs one model per task.
+    chosen = set(selected.values())
+    memory["composed"] = (max(memory[model][0] for model in chosen), "RAM")
+    return memory
+
+
+def _footprints(runs: Path, selected: dict[str, str]) -> dict[str, dict]:
+    """Storage and peak memory for every model that has both measured."""
+    sizes = _json(runs / FOOTPRINT_SIZES)
+    storage = {model: value["bytes"] for model, value in sizes.items()}
+    chosen = set(selected.values())
+    storage["composed"] = sum(storage[model] for model in chosen)
+    memory = _memory(runs, selected)
+    return {
+        model: {"storage": storage[model], "memory": memory[model]}
+        for model in storage
+        if model in memory
+    }
+
+
+def _footprint_cells(footprint: dict | None) -> tuple:
+    if footprint is None:
+        return ("—", "—")
+    memory, device = footprint["memory"]
+    return (
+        (_size_text(footprint["storage"]), float(footprint["storage"])),
+        (f"{_size_text(memory)} {device}", float(memory)),
+    )
+
+
+def _footprint_note(runs: Path, footprints: dict) -> str:
+    """Explain the Storage and Peak memory columns from the saved measurements."""
+    weights = _json(runs / TABICL_WEIGHTS)
+    kept = {size for name, size in weights.items() if "fitted" in name}
+    reserve = _json(runs / NIMBLE_GPU)["shipped"]["kv_cache_reserved_gb"]
+    largest = max(
+        _json(runs / run / "autosegment.json")["peak_memory_kib"] * 1024
+        for run in ("coreweave-412", "coreweave-426", "coreweave-430", "coreweave-431")
+    )
+    pointer = _size_text(footprints["kev-pointer"]["memory"][0])
+    text = (
+        "<p>Storage is the size of the files a model loads to make predictions: "
+        "weights, fitted files, and the context rows a model reads. It leaves "
+        "out training data and Python packages. Peak memory is the highest memory "
+        "of a fresh process that loads the model and predicts the pilot test "
+        "rows for one task; the table shows the largest of the three tasks. "
+        "Models that run on a GPU show GPU memory instead of RAM. Both are "
+        "measurements, not minimum requirements.</p>"
+    )
+    text += (
+        "<p>Nimble's memory is the GPU memory its weights take, as the SGLang "
+        "server logged it. SGLang also reserves about "
+        f"{reserve:.0f} GB for its cache by default; that is not needed to run "
+        "the model.</p>"
+    )
+    if len(kept) == 1:
+        text += (
+            "<p>The fine-tuned TabICL checkpoints are larger on disk than the "
+            "pretrained one because they also store training state. Their "
+            f"weights alone are {_size_text(next(iter(kept)))} each, the same "
+            "as the pretrained weights.</p>"
+        )
+    text += (
+        "<p>Kev + trained residual and Kev prior, linear control reuse the Kev "
+        f"original pointer's forward pass, so they show its memory ({pointer}); "
+        "their own memory was not measured. AutoSegment's storage is the "
+        "cp-anywhere package itself, without the libraries it uses. Its memory is "
+        f"for the pilot fields and grows with image size, up to {_size_text(largest)} "
+        "on the largest panel. The validation-selected mix runs one model per task, "
+        "so its storage is the sum of those models and its memory is the "
+        "largest.</p>"
+    )
+    return text
+
+
 def _summary_inputs(
     pilot: dict,
     pilot_seg: dict,
@@ -915,7 +1067,9 @@ def _summary_inputs(
     return three_task, chain
 
 
-def _summary_table(three_task: dict, chain: dict, light_sheet: dict) -> str:
+def _summary_table(
+    three_task: dict, chain: dict, light_sheet: dict, footprints: dict
+) -> str:
     """One row per model, one column per cohort; a dash means it was not run."""
     focus = {model: score["macro_f1"] for model, score in light_sheet.items()}
     rows = []
@@ -934,16 +1088,19 @@ def _summary_table(three_task: dict, chain: dict, light_sheet: dict) -> str:
             *(label for _, label in SUMMARY_CHAIN_COHORTS),
             "Light-sheet focus macro F1",
             "Cohorts scored (of 6)",
+            "Storage",
+            "Peak memory",
         ),
         (
             (
                 MODELS[model][0],
                 *("—" if value is None else _number(value) for value in values),
                 str(cohorts),
+                *_footprint_cells(footprints.get(model)),
             )
             for model, values, cohorts in rows
         ),
-        sort_column=7,
+        sort_column=8,  # Cohorts scored: how the rows are ordered
     )
 
 
@@ -1358,6 +1515,7 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
     audit = _json(runs / "coreweave-272/audit.json")
     changed = sum(row["changed_elements"] > 0 for row in audit["adapter"].values())
     pilot_seg = {model: score[SEG] for model, score in pilot_all.items()}
+    footprints = _footprints(runs, metrics["selected_on_validation"])
     fresh_fixed = {
         "pilot": pilot_seg["fixed"],
         "kromp": _json(runs / "coreweave-kromp-chain/panel/metrics.json")["results"][
@@ -1377,7 +1535,9 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
                 pilot_all, pilot_seg, external_all, _fresh_panel_scores(runs), arms
             ),
             _lsfm_merged(runs)["models"],
+            footprints,
         ),
+        "footprint_note": _footprint_note(runs, footprints),
         "overall_table": _overall_table(pilot_all),
         "later_arms_note": _later_arms_note(
             pilot_all, external_all, _json(runs / MITRA_REFIT_CHECK)

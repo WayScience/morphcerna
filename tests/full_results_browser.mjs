@@ -102,7 +102,19 @@ for (const engine of [chromium, firefox]) {
     for (const name of summaryNames) assert.ok(definitions.includes(name), name);
     const headings = await summary.locator('thead th').allTextContents();
     assert.deepEqual(headings.slice(0, 2), ['Model', 'Pilot three-task score']);
-    assert.equal(headings.at(-1), 'Cohorts scored (of 6)');
+    assert.deepEqual(headings.slice(-3), ['Cohorts scored (of 6)', 'Storage', 'Peak memory']);
+    // The arrow marks the column the rows are ordered by on load.
+    const marked = await summary.locator('thead th[aria-sort]').allTextContents();
+    assert.deepEqual(marked, ['Cohorts scored (of 6)']);
+    // Storage and memory sort by their numbers, not their text ("2 MB" vs "110 MB").
+    for (const column of ['Storage', 'Peak memory']) {
+      const index = headings.indexOf(column);
+      await summary.getByRole('button', {name: column}).click();
+      const bytes = await summary.locator('tbody tr').evaluateAll((rows, i) =>
+        rows.map(row => Number(row.cells[i].dataset.value)), index);
+      assert.ok(bytes.every(value => value > 0), column);
+      assert.deepEqual(bytes, bytes.toSorted((a, b) => b - a));
+    }
     // Sorting a cohort column puts the best score first and keeps dashes last.
     const kromp = headings.indexOf('Kromp chain F1');
     await summary.getByRole('button', {name: 'Kromp chain F1'}).click();
