@@ -3,6 +3,13 @@ name: publish results
 
 "on":
   pull_request:
+  push:
+    branches: [main]
+    paths:
+      - docs/report-data/**
+      - experiments/build_site.py
+      - experiments/full_results.html
+      - .github/workflows/publish-docs.yml
   workflow_dispatch:
 
 permissions:
@@ -29,7 +36,7 @@ jobs:
           test -f pages/.nojekyll
       - name: Stage Pages artifact
         if: >-
-          github.event_name == 'workflow_dispatch' &&
+          github.event_name != 'pull_request' &&
           github.ref == 'refs/heads/main'
         # actions/upload-pages-artifact v4.0.0
         uses: >-
@@ -39,7 +46,7 @@ jobs:
 
   deploy:
     if: >-
-      github.event_name == 'workflow_dispatch' &&
+      github.event_name != 'pull_request' &&
       github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-26.04
