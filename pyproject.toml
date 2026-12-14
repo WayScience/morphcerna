@@ -139,6 +139,17 @@ site.cmd = "python -m experiments.build_site"
 [tool.jupytext]
 formats = "ipynb,py:light"
 
+[tool.ty.analysis]
+# These come from the optional "benchmark" extra, which CI does not install.
+allowed-unresolved-imports = [
+  "catboost.**",
+  "lightgbm.**",
+  "remotezip.**",
+  "sklearn.**",
+  "tabpfn.**",
+  "torch.**",
+]
+
 [tool.vulture]
 min_confidence = 90
 paths = [ "src/morphcerna", "tests" ]
