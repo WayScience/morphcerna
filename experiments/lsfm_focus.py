@@ -39,6 +39,7 @@ ZERO_FOLDER = 26
 STEP_UM_FLOAT = 2.0
 TOLERANCE_UM = 2.0
 MIN_FOLDERS = 3
+PLANE_DIMENSIONS = 2
 BASELINES = ("fixed", "lightgbm", "catboost", "tabpfn")
 PREDICTIONS = ("kev-pointer", *ARMS, *BASELINES)
 
@@ -125,8 +126,11 @@ def _prepare(archive: Path, out: Path) -> None:
             member = f"test_small/{folder}/{series}_{folder:02d}.tiff"
             with tifffile.TiffFile(io.BytesIO(bundle.read(member))) as tif:
                 image = tif.asarray()
-            if image.ndim != 2 or not image.size or image.dtype.kind not in "uif" or (  # noqa: PLR2004
-                not np.isfinite(image.astype(np.float64)).all()
+            if (
+                image.ndim != PLANE_DIMENSIONS
+                or not image.size
+                or image.dtype.kind not in "uif"
+                or (not np.isfinite(image.astype(np.float64)).all())
             ):
                 raise ValueError("sweep planes must be finite numeric 2D images")
             planes.append(image)
@@ -227,9 +231,7 @@ def _score(run: Path, output: Path) -> None:
     p = verify_predictions(
         {arm: run / f"{arm}.npz" for arm in PREDICTIONS}, frozen["predictions"]
     )
-    offsets = np.array(
-        [plane["offset_um"] for plane in panel["planes"]], dtype=float
-    )
+    offsets = np.array([plane["offset_um"] for plane in panel["planes"]], dtype=float)
     y = labels_at(offsets, panel["tolerance_um"])
     groups = np.array([plane["series"] for plane in panel["planes"]])
     in_focus = int((y == 0).sum())

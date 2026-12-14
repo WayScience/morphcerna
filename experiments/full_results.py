@@ -4,6 +4,7 @@ import argparse
 import gzip
 import json
 from base64 import b64encode
+from collections import Counter
 from collections.abc import Iterable
 from html import escape
 from io import BytesIO
@@ -60,6 +61,80 @@ MODEL_DESCRIPTIONS = {
     "composed": "Uses one method per task, based on validation scores: LightGBM "
     "for focus, the fixed rule for algorithm, and CatBoost for configuration.",
 }
+MODELS.update(
+    {
+        "residual": ("Kev + trained residual", "#8ff0d4"),
+        "tabular-linear": ("Kev prior, linear control", "#cdb4ff"),
+        "autosegment": ("CP Anywhere AutoSegment", "#f2a3b3"),
+        "tabdpt": ("TabDPT v1.3", "#f0c987"),
+        "realmlp": ("RealMLP TD", "#a3c9f9"),
+        "tabm": ("TabM", "#d7b8f3"),
+        "mitra": ("Mitra-v2", "#f4a698"),
+        "nimble": ("Nimble 9B v3 (4-choice prompt)", "#9ad1c0"),
+        "nimble2choice": ("Nimble 9B v3 (2-choice prompt)", "#c4e07a"),
+        "nimbleft": ("Nimble 9B v3, fine-tuned", "#e8a0d0"),
+    }
+)
+MODEL_DESCRIPTIONS.update(
+    {
+        "residual": "Adds a small fitted adjustment to the original Kev pointer's "
+        "segmentation scores. The adjustment was trained on pilot fields only and "
+        "then frozen.",
+        "tabular-linear": "The matched comparison without Kev: the same correction "
+        "trained on the same pilot fields, but with measurements instead of Kev "
+        "scores as the additional input.",
+        "autosegment": "The shipped CP Anywhere selector: no training, no reference "
+        "annotations. It scores candidate settings by object count and confluence "
+        "balance and picks one classical configuration for every image. Its "
+        "image-quality gate had no calibrated thresholds for these panels, so it "
+        "kept every field (coverage 100%).",
+        "tabdpt": "Tabular foundation model pretrained on real tabular data "
+        "(in-context, retrieval-based; Apache-2.0 weights). Fitted on the pilot "
+        "train rows only with the same 11 measurement features, then frozen. "
+        "NaNs impute with train medians.",
+        "realmlp": "RealMLP with tuned defaults from pytabkit (Apache-2.0): a "
+        "neural network baseline trained on the pilot train rows only, then "
+        "frozen. NaNs impute with train medians.",
+        "tabm": "TabM (library defaults, pytabkit, Apache-2.0): a parameter-"
+        "efficient neural-network ensemble trained on the pilot train rows only, "
+        "then frozen. NaNs impute with train medians.",
+        "mitra": "Mitra-v2 (77M tabular foundation model, apache-2.0): an "
+        "in-context model fine-tuned on the pilot train rows with the shipped "
+        "recipe, capped at 900 s per task on CPU (a disclosed deviation from the "
+        "GPU recipe), then frozen. NaNs impute with train medians.",
+        "nimble": "The shipped Bespoke Nimble 9B v3 model (Qwen3.5-9B plus a "
+        "published LoRA adapter), served on one B300 GPU with no training on this "
+        "project's data and no worked examples. It reads the 11 frozen measurements "
+        "as text and picks the segmentation algorithm; the prompt offered four "
+        "choices (two algorithms, each with a default and a tight variant that this "
+        "project does not have), summed per algorithm. Parameters come from the "
+        "fixed recipe. Measured on HeLaCytoNuc only. The server used the shipped "
+        "attention backend but was launched with flashinfer autotuning and CUDA "
+        "graphs turned off so that it would start on this cluster.",
+        "nimble2choice": "The same Nimble model and measurements as above, with "
+        "the prompt rewritten to offer only this project's two algorithms "
+        "(components, watershed). Parameters come from the fixed recipe. Measured "
+        "on HeLaCytoNuc, Kromp and BBBC038, with the same server launch settings.",
+        "nimbleft": "The same Nimble model after fitting a new adapter on this "
+        "project's pilot (algorithm choice only), then frozen. The learning rate "
+        "and epoch were chosen on pilot validation fields; the pilot test fields "
+        "and the three panels were not used to fit or choose. It uses the "
+        "two-choice prompt and the same server launch settings, and takes its "
+        "parameters from the fixed recipe.",
+    }
+)
+PILOT_MODELS: tuple[str, ...] = (
+    "fixed",
+    "kev3",
+    "heads-only",
+    "kev-pointer",
+    "lightgbm",
+    "catboost",
+    "tabpfn",
+    "tabicl-pretrained",
+    "tabicl-validation-selected",
+    "composed",
+)
 TASKS: tuple[str, ...] = ("image_qc", "algorithm_selection", "parameter_configuration")
 QC, SEG = "BBBC006v1", "BBBC039v1"
 REFERENCE = "#6ba2ff"
@@ -335,9 +410,100 @@ def _load_pilot(runs: Path) -> tuple[dict, dict, dict]:
     return metrics, scores, files
 
 
+REPO = "https://github.com/d33bs/morphcerna/blob/main"
+KEV = ("Kev code", "https://github.com/jaredpalmer/kev")
+KEV_MODEL = ("Kev-0.8B model card", "https://huggingface.co/jaredpalmer/kev-0.8b")
+QWEN_BASE = (
+    "Qwen3.5-0.8B-Base",
+    "https://huggingface.co/Qwen/Qwen3.5-0.8B-Base",
+)
+METHODS = ("morphcerna methods", f"{REPO}/docs/src/methodology.md")
+TABICL = ("TabICL code", "https://github.com/soda-inria/tabicl")
+TABICL_PAPER = ("TabICLv2 paper", "https://arxiv.org/abs/2602.11139")
+PYTABKIT = ("pytabkit code", "https://github.com/dholzmueller/pytabkit")
+NIMBLE = ("Nimble code", "https://github.com/bespokelabsai/nimble")
+NIMBLE_MODEL = (
+    "Bespoke-Nimble-9B-v3 model card",
+    "https://huggingface.co/bespokelabs/Bespoke-Nimble-9B-v3",
+)
+# Each link opens the code, model page or paper that explains the model.
+MODEL_LINKS: dict[str, tuple[tuple[str, str], ...]] = {
+    "fixed": (METHODS,),
+    "kev3": (KEV, KEV_MODEL, QWEN_BASE),
+    "heads-only": (KEV, KEV_MODEL, QWEN_BASE),
+    "kev-pointer": (KEV, KEV_MODEL, QWEN_BASE),
+    "lightgbm": (
+        ("LightGBM code", "https://github.com/lightgbm-org/LightGBM"),
+        (
+            "LightGBM paper",
+            "https://proceedings.neurips.cc/paper_files/paper/2017/hash/"
+            "6449f44a102fde848669bdd9eb6b76fa-Abstract.html",
+        ),
+    ),
+    "catboost": (
+        ("CatBoost code", "https://github.com/catboost/catboost"),
+        ("CatBoost paper", "https://arxiv.org/abs/1706.09516"),
+    ),
+    "tabpfn": (
+        ("TabPFN code", "https://github.com/PriorLabs/TabPFN"),
+        ("TabPFN paper", "https://doi.org/10.1038/s41586-024-08328-6"),
+    ),
+    "tabicl-pretrained": (TABICL, TABICL_PAPER),
+    "tabicl-validation-selected": (TABICL, TABICL_PAPER, METHODS),
+    "composed": (METHODS,),
+    "residual": (
+        KEV,
+        ("Residual code", f"{REPO}/experiments/pointer_residual.py"),
+    ),
+    "tabular-linear": (("Residual code", f"{REPO}/experiments/pointer_residual.py"),),
+    "autosegment": (("CP Anywhere code", "https://github.com/WayScience/cp-anywhere"),),
+    "tabdpt": (
+        (
+            "TabDPT code",
+            "https://github.com/layer6ai-labs/TabDPT-inference",
+        ),
+        ("TabDPT paper", "https://arxiv.org/abs/2410.18164"),
+    ),
+    "realmlp": (PYTABKIT, ("RealMLP paper", "https://arxiv.org/abs/2407.04491")),
+    "tabm": (
+        ("TabM code", "https://github.com/yandex-research/tabm"),
+        PYTABKIT,
+        ("TabM paper", "https://arxiv.org/abs/2410.24210"),
+    ),
+    "mitra": (
+        (
+            "Mitra code in AutoGluon",
+            "https://github.com/autogluon/autogluon/tree/master/tabular/src/"
+            "autogluon/tabular/models/mitra",
+        ),
+        (
+            "Mitra-v2 model card",
+            "https://huggingface.co/autogluon/mitra-classifier-2",
+        ),
+        ("Mitra-v2 paper", "https://arxiv.org/abs/2609.04540"),
+    ),
+    "nimble": (NIMBLE, NIMBLE_MODEL),
+    "nimble2choice": (NIMBLE, NIMBLE_MODEL),
+    "nimbleft": (
+        NIMBLE,
+        NIMBLE_MODEL,
+        ("Fine-tuning code", f"{REPO}/experiments/nimble_finetune.py"),
+    ),
+}
+
+
+def _model_links(model: str) -> str:
+    anchors = " · ".join(
+        f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
+        for label, url in MODEL_LINKS[model]
+    )
+    return f'<span class="links">Learn more: {anchors}</span>'
+
+
 def _model_definitions() -> str:
     items = "".join(
-        f"<dt>{escape(label)}</dt><dd>{escape(MODEL_DESCRIPTIONS[model])}</dd>"
+        f"<dt>{escape(label)}</dt>"
+        f"<dd>{escape(MODEL_DESCRIPTIONS[model])} {_model_links(model)}</dd>"
         for model, (label, _) in MODELS.items()
     )
     return f"<dl>{items}</dl>"
@@ -353,7 +519,9 @@ def _pilot_components(score: dict) -> tuple[float, float, float, float]:
 
 def _overall_table(scores: dict) -> str:
     rows = [
-        (MODELS[key][0], *_pilot_components(score)) for key, score in scores.items()
+        (MODELS[key][0], *_pilot_components(score))
+        for key, score in scores.items()
+        if key in PILOT_MODELS
     ]
     rows.sort(key=lambda row: (-row[-1], row[0]))
     return _table(
@@ -397,6 +565,7 @@ def _focus_table(scores: dict) -> str:
                 ),
             )
             for model, score in scores.items()
+            if model in PILOT_MODELS
         ),
     )
 
@@ -417,8 +586,12 @@ def _segmentation_tables(pilot: dict, external: dict, task: str) -> str:
             cohort,
             ("Model", *headers),
             (
-                (MODELS[model][0], *(_number(score[key]) for key in keys))
+                (
+                    MODELS[model][0],
+                    *(_number(score[key]) for key in keys),
+                )
                 for model, score in scores.items()
+                if model in PILOT_MODELS
             ),
         )
         for cohort, scores in (
@@ -426,6 +599,23 @@ def _segmentation_tables(pilot: dict, external: dict, task: str) -> str:
             ("Independent test · Aitslab-bioimaging1", external),
         )
     )
+
+
+def _autosegment_arm(payload: dict, fixed: dict) -> dict:
+    """Convert the AutoSegment receipt into one comparable chain arm."""
+    per_field = payload["instance_f1"]
+    rows = []
+    for row in fixed["per_field"]:
+        if row["image_id"] not in per_field:
+            raise ValueError("AutoSegment receipt misses a reference field")
+        rows.append({**row, "instance_f1": per_field[row["image_id"]]})
+    values = [row["instance_f1"] for row in rows]
+    baseline = [f["instance_f1"] for f in fixed["per_field"]]
+    return {
+        "chain_mean_f1": float(np.mean(values)),
+        "paired_delta_vs_fixed": float(np.mean(np.asarray(values) - baseline)),
+        "per_field": rows,
+    }
 
 
 def _chain_table(scores: dict, cohort: str) -> str:
@@ -561,12 +751,411 @@ def _field_table(scores: dict, name: str) -> str:
     return f"<details><summary>{name}: all field scores</summary>{table}</details>"
 
 
+def _fresh_chain_table(scores: dict, title: str) -> str:
+    return _table(
+        title,
+        (
+            "Model",
+            "Chain F1 ↑",
+            "Δ vs. fixed",
+            "Better / same / worse",
+        ),
+        (
+            (
+                MODELS[model][0],
+                _number(score["chain_mean_f1"]),
+                f"{score['paired_delta_vs_fixed']:+.3f}",
+                " / ".join(map(str, (pair["gain"], pair["tie"], pair["loss"]))),
+            )
+            for model, result in scores.items()
+            for score in [result.copy()]
+            for pair in [_paired(score, scores["fixed"])]
+        ),
+    )
+
+
+def _autosegment_table(runs: Path) -> str:
+    panels = (
+        ("coreweave-426", "BBBC038v1"),
+        ("coreweave-412", "HeLaCytoNuc"),
+        ("coreweave-430", "Kromp · S-BSST265"),
+    )
+    rows = []
+    for run, label in panels:
+        payload = _json(runs / run / "autosegment.json")
+        rows.append(
+            (
+                label,
+                _number(payload["mean_instance_f1"]),
+                f"{100 * payload['decision_coverage']:.0f}%",
+                str(payload["n_scored"]),
+                f"{payload['elapsed_seconds']:.0f}",
+            )
+        )
+    return _table(
+        "Shipped AutoSegment selector, scored with the same instance F1",
+        ("Panel", "AutoSegment nuclei F1 ↑", "Coverage", "Fields", "Seconds"),
+        rows,
+        sort_column=1,
+    )
+
+
+def _lsfm_table(runs: Path) -> str:
+    scores = _json(runs / "coreweave-385/panel/metrics.json")["scores"]
+    foundation = _json(runs / "coreweave-453/lsfm-foundation.json")["scores"]
+    mitra = _json(runs / "coreweave-483/lsfm-mitra.json")["scores"]
+    merged = {
+        **scores,
+        "models": {**scores["models"], **foundation["models"], **mitra["models"]},
+        "defocus_errors": {
+            **scores["defocus_errors"],
+            **foundation["defocus_errors"],
+            **mitra["defocus_errors"],
+        },
+    }
+    return _table(
+        "Independent light-sheet z-sweep: frozen focus models",
+        (
+            "Model",
+            "Focus macro F1 ↑",
+            "Out-of-focus Brier ↓",
+            "Argmax focus error (µm) ↓",
+        ),
+        (
+            (
+                MODELS[model][0],
+                _number(score["macro_f1"]),
+                _number(score["brier_multiclass"]),
+                _number(mean(errors)),
+            )
+            for model, score in merged["models"].items()
+            for errors in [merged["defocus_errors"].get(model, [float("nan")])]
+            if model in MODELS
+        ),
+        sort_column=1,
+    )
+
+
+def _autosegment_arms(runs: Path, fixed_by_panel: dict[str, dict]) -> dict:
+    """Score the AutoSegment receipt against each panel's fixed recipe."""
+    runs_for = {
+        "coreweave-431": "pilot",
+        "coreweave-430": "kromp",
+        "coreweave-426": "bbbc038",
+        "coreweave-412": "helacytonuc",
+    }
+    return {
+        panel: _autosegment_arm(_json(runs / run / "autosegment.json"), fixed)
+        for run, panel in runs_for.items()
+        for fixed in [fixed_by_panel[panel]]
+    }
+
+
+def _autosegment_overall(
+    arms: dict, pilot_seg: dict, panel_scores: dict[str, dict]
+) -> str:
+    """One AutoSegment comparison row per scored panel."""
+    titles = {
+        "pilot": "Pilot · BBBC039v1",
+        "kromp": "Kromp · S-BSST265",
+        "bbbc038": "BBBC038v1",
+        "helacytonuc": "HeLaCytoNuc",
+    }
+    scored = {
+        "pilot": pilot_seg,
+        "kromp": panel_scores["kromp"],
+        "bbbc038": panel_scores["bbbc038"],
+        "helacytonuc": panel_scores["helacytonuc"],
+    }
+    rows = []
+    for panel, scores in scored.items():
+        best, _ = max(
+            sorted(
+                (
+                    (key, value["chain_mean_f1"])
+                    for key, value in scores.items()
+                    if key != "autosegment"
+                ),
+            ),
+            key=lambda item: item[1],
+        )
+        rows.append(
+            (
+                titles[panel],
+                _number(arms[panel]["chain_mean_f1"]),
+                MODELS[best][0],
+                _number(scores[best]["chain_mean_f1"]),
+                _number(scores["fixed"]["chain_mean_f1"]),
+            )
+        )
+    return _table(
+        "AutoSegment against the frozen decision models (same instance F1)",
+        (
+            "Panel",
+            "AutoSegment nuclei F1 ↑",
+            "Best decision-model arm",
+            "Its chain F1 ↑",
+            "Fixed recipe ↑",
+        ),
+        rows,
+    )
+
+
+FOUNDATION_ARMS = ("tabdpt", "realmlp", "tabm", "mitra")
+FOUNDATION_ARMS_DIR = "coreweave-453"
+FOUNDATION_RUNS = {
+    "kromp": "kromp-foundation.json",
+    "bbbc038": "bbbc038-foundation.json",
+    "helacytonuc": "helacytonuc-foundation.json",
+}
+MITRA_DIR = "coreweave-483"
+MITRA_RUNS = {
+    "kromp": "kromp-mitra.json",
+    "bbbc038": "bbbc038-mitra.json",
+    "helacytonuc": "helacytonuc-mitra.json",
+}
+
+
+def _foundation_arms(runs: Path, panel: str) -> dict:
+    payload = _json(runs / FOUNDATION_ARMS_DIR / FOUNDATION_RUNS[panel])
+    arms = {
+        arm: result
+        for arm, result in payload["results"].items()
+        if arm in FOUNDATION_ARMS
+    }
+    if "mitra" in FOUNDATION_ARMS:
+        mitra = _json(runs / MITRA_DIR / MITRA_RUNS[panel])["results"]
+        arms["mitra"] = mitra["mitra"]
+    return arms
+
+
+NIMBLE_RUNS = {
+    "helacytonuc": {
+        "nimble": "coreweave-521/nimble-metrics.json",
+        "nimble2choice": "coreweave-522/nimble2choice-metrics.json",
+        "nimbleft": "coreweave-563/helacytonuc-nimbleft-metrics.json",
+    },
+    "kromp": {
+        "nimble2choice": "coreweave-562/kromp-nimble2choice-metrics.json",
+        "nimbleft": "coreweave-563/kromp-nimbleft-metrics.json",
+    },
+    "bbbc038": {
+        "nimble2choice": "coreweave-562/bbbc038-nimble2choice-metrics.json",
+        "nimbleft": "coreweave-563/bbbc038-nimbleft-metrics.json",
+    },
+}
+NIMBLE_TRAINING_DIR = "coreweave-561"
+SAME_SHARE = 1e-9  # accuracy and label share are the same number
+NIMBLE_ANSWERS = {
+    "shipped": "coreweave-562/answers-shipped-{panel}.json",
+    "fine-tuned": "coreweave-563/answers-ft-{panel}.json",
+}
+PANEL_NAMES = {
+    "helacytonuc": "HeLaCytoNuc",
+    "kromp": "Kromp",
+    "bbbc038": "BBBC038",
+}
+
+
+def _nimble_arms(runs: Path, panel: str, fixed: dict) -> dict:
+    """Load one panel's Nimble arms, checked against that panel's fixed row."""
+    arms = {}
+    for arm, relative in NIMBLE_RUNS[panel].items():
+        results = _json(runs / relative)["results"]
+        if results["fixed"]["chain_mean_f1"] != fixed["chain_mean_f1"]:
+            raise ValueError(
+                f"{arm} was scored on different rows than the {panel} panel"
+            )
+        arms[arm] = results[arm]
+    return arms
+
+
+def _nimble_training(runs: Path) -> dict:
+    """Read the fine-tune's saved selection and the label counts it saw."""
+    folder = runs / NIMBLE_TRAINING_DIR
+    chosen = _json(folder / "selection.json")["selected"]
+    splits = _json(folder / "data/manifest.json")["splits"]
+    validation = splits["validation"]
+    return {
+        "train_rows": splits["train"]["rows"],
+        "validation_rows": validation["rows"],
+        "learning_rate": chosen["lr"],
+        "epoch": chosen["epoch"],
+        "validation_accuracy": chosen["val_accuracy"],
+        # ALGORITHMS lists components first, so label 0 is the components share.
+        "components_share": validation["label_counts"][0] / validation["rows"],
+    }
+
+
+def _nimble_answers(runs: Path) -> dict[str, dict[str, Counter]]:
+    """Count the choices Nimble gave on each panel, straight from its answers."""
+    counts: dict[str, dict[str, Counter]] = {}
+    for model, pattern in NIMBLE_ANSWERS.items():
+        counts[model] = {}
+        for panel in PANEL_NAMES:
+            requests = _json(runs / pattern.format(panel=panel))["requests"]
+            counts[model][panel] = Counter(
+                item["response"]["answers"]["decision"]["choice"].removeprefix("otsu-")
+                for item in requests.values()
+            )
+    return counts
+
+
+def _all_one_choice(counts: dict[str, Counter]) -> str | None:
+    """Return the single choice given on every field of every panel, if any."""
+    choices = {choice for counter in counts.values() for choice in counter}
+    return choices.pop() if len(choices) == 1 else None
+
+
+def _nimble_note(panels: dict, training: dict, answers: dict) -> str:
+    """Explain the Nimble rows using only their own saved numbers and answers."""
+    shipped = {name: panels[name]["nimble2choice"] for name in PANEL_NAMES}
+    four = panels["helacytonuc"]["nimble"]
+    best = ", ".join(
+        f"{shipped[name]['algorithm_top1']:.1%} of {PANEL_NAMES[name]}"
+        for name in PANEL_NAMES
+    )
+    fixed = ", ".join(
+        f"{panels[name]['fixed']['algorithm_top1']:.1%}" for name in PANEL_NAMES
+    )
+    text = (
+        "<p>Nimble rows. The shipped model, with no training and no worked "
+        "examples, picked the algorithm that scored best on "
+        f"{four['algorithm_top1']:.1%} of HeLaCytoNuc fields with the four-choice "
+        f"prompt. With the two-choice prompt it did so on {best} fields; the "
+        f"fixed recipe did so on {fixed}. Every Nimble row takes its parameters "
+        "from the fixed recipe, so any gap comes from the algorithm choice.</p>"
+    )
+    only = _all_one_choice(answers["shipped"])
+    if only:
+        total = sum(sum(c.values()) for c in answers["shipped"].values())
+        text += (
+            f"<p>The shipped model answered {only} on all {total} fields of the "
+            "three panels, whatever the measurements were.</p>"
+        )
+    text += (
+        "<p>The fine-tuned row starts from the same model and fits a new adapter "
+        f"on {training['train_rows']} pilot training fields (algorithm choice "
+        f"only). It chose learning rate {training['learning_rate']:g} and epoch "
+        f"{training['epoch']} on {training['validation_rows']} pilot validation "
+        "fields. The pilot test fields and the three panels were not used to fit "
+        "or choose.</p>"
+    )
+    pairs = [panels[name]["nimbleft"]["paired_vs_fixed"] for name in PANEL_NAMES]
+    if all(pair["gain"] == pair["loss"] == 0 for pair in pairs):
+        total = sum(pair["tie"] for pair in pairs)
+        text += (
+            "<p>It scored exactly the same as the fixed recipe on all "
+            f"{total} fields of the three panels.</p>"
+        )
+    kept = _all_one_choice(answers["fine-tuned"])
+    if kept:
+        text += f"<p>It answered {kept} on every one of those fields. "
+        gap = abs(training["validation_accuracy"] - training["components_share"])
+        if gap < SAME_SHARE:
+            text += (
+                f"Its validation accuracy ({training['validation_accuracy']:.1%}) "
+                "equals the share of validation fields where components is best "
+                f"({training['components_share']:.1%}), so it learned the common "
+                "answer, not a rule for telling fields apart. "
+            )
+        text += "</p>"
+    text += (
+        "<p>The server kept the shipped attention backend but ran with "
+        "flashinfer autotuning and CUDA graphs off; those settings are not "
+        "expected to change answers, and this was not tested. Each row is one "
+        "run.</p>"
+    )
+    return text
+
+
+def _fresh_panel_scores(runs: Path) -> dict[str, dict]:
+    scores = {
+        "kromp": _json(runs / "coreweave-kromp-chain/panel/metrics.json")["results"],
+        "bbbc038": _json(runs / "coreweave-393/panel/metrics.json")["results"],
+        "helacytonuc": _json(runs / "coreweave-401/panel/metrics.json")["results"],
+    }
+    for panel, extra in scores.items():
+        frozen = _foundation_arms(runs, panel)
+        if set(frozen) != set(FOUNDATION_ARMS):
+            raise ValueError(f"foundation arms missing from the {panel} sidecar")
+        scores[panel] = {**extra, **frozen}
+    for panel, panel_scores in scores.items():
+        panel_scores.update(_nimble_arms(runs, panel, panel_scores["fixed"]))
+    return scores
+
+
+def _fresh_panels(runs: Path, arms: dict, pilot_seg: dict) -> dict:
+    panel_scores = _fresh_panel_scores(runs)
+    titles = {
+        "kromp": "Kromp · S-BSST265",
+        "bbbc038": "BBBC038v1",
+        "helacytonuc": "HeLaCytoNuc",
+    }
+    chains = {}
+    for name, scores in panel_scores.items():
+        chains[f"{name}_chain"] = _fresh_chain_table(
+            {**scores, "autosegment": arms[name]}, titles[name]
+        )
+    keyed = {
+        "Pilot · BBBC039v1": (pilot_seg, "pilot"),
+        "Kromp · S-BSST265": (
+            {**panel_scores["kromp"], "autosegment": arms["kromp"]},
+            "kromp",
+        ),
+        "BBBC038v1": (
+            {**panel_scores["bbbc038"], "autosegment": arms["bbbc038"]},
+            "bbbc038",
+        ),
+        "HeLaCytoNuc": (
+            {**panel_scores["helacytonuc"], "autosegment": arms["helacytonuc"]},
+            "helacytonuc",
+        ),
+    }
+    rows = []
+    for title, (scores, name) in keyed.items():
+        best = max(scores, key=lambda key: scores[key]["chain_mean_f1"])
+        rows.append(
+            (
+                title,
+                _number(arms[name]["chain_mean_f1"]),
+                MODELS[best][0],
+                _number(scores[best]["chain_mean_f1"]),
+                _number(scores["fixed"]["chain_mean_f1"]),
+            )
+        )
+    summary = _table(
+        "AutoSegment against the frozen decision models (same instance F1)",
+        (
+            "Panel",
+            "AutoSegment nuclei F1 ↑",
+            "Best decision-model arm",
+            "Its chain F1 ↑",
+            "Fixed recipe ↑",
+        ),
+        rows,
+    )
+    return {
+        "autosegment_overall": summary,
+        "autosegment_table": _autosegment_table(runs),
+        "lsfm_focus_table": _lsfm_table(runs),
+        **chains,
+        "nimble_note": _nimble_note(
+            panel_scores, _nimble_training(runs), _nimble_answers(runs)
+        ),
+        "kromp_fields": panel_scores["kromp"]["fixed"]["n"],
+        "bbbc038_fields": panel_scores["bbbc038"]["fixed"]["n"],
+        "helacytonuc_fields": panel_scores["helacytonuc"]["fixed"]["n"],
+    }
+
+
 def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
     """Validate the saved evidence and collect public tables and image previews."""
     metrics, pilot_scores, files = _load_pilot(runs)
-    pilot = {model: pilot_scores[model] for model in MODELS}
+    pilot = {model: pilot_scores[model] for model in PILOT_MODELS}
     external = _json(runs / "aits-transfer-verified/metrics.json")["results"]
-    if external.keys() != MODELS.keys() - {"composed"}:
+    expected_external = {model for model in PILOT_MODELS if model != "composed"}
+    if external.keys() != expected_external:
         raise ValueError("external model set differs from the report")
     external = {model: external[model] for model in MODELS if model in external}
     for name, digest in BBBC039_SHA256.items():
@@ -590,9 +1179,24 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
     audit = _json(runs / "coreweave-272/audit.json")
     changed = sum(row["changed_elements"] > 0 for row in audit["adapter"].values())
     pilot_seg = {model: score[SEG] for model, score in pilot.items()}
+    fresh_fixed = {
+        "pilot": pilot_seg["fixed"],
+        "kromp": _json(runs / "coreweave-kromp-chain/panel/metrics.json")["results"][
+            "fixed"
+        ],
+        "bbbc038": _json(runs / "coreweave-393/panel/metrics.json")["results"]["fixed"],
+        "helacytonuc": _json(runs / "coreweave-401/panel/metrics.json")["results"][
+            "fixed"
+        ],
+    }
+    arms = _autosegment_arms(runs, fresh_fixed)
+    pilot_seg["autosegment"] = arms["pilot"]
     return {
         "model_definitions": _model_definitions(),
         "overall_table": _overall_table(pilot),
+        "autosegment_overall": _autosegment_overall(
+            arms, pilot_seg, _fresh_panel_scores(runs)
+        ),
         "focus_table": _focus_table(pilot),
         "algorithm_tables": _segmentation_tables(
             pilot_seg, external, "algorithm_selection"
@@ -605,7 +1209,7 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
             external, "Independent test · Aitslab-bioimaging1"
         ),
         "focus_examples": _focus_examples(
-            data / "bbbc006", focus, {m: probabilities[m] for m in MODELS}
+            data / "bbbc006", focus, {m: probabilities[m] for m in PILOT_MODELS}
         ),
         "pilot_examples": _examples(
             bbbc039(data / "bbbc039", "test"),
@@ -626,6 +1230,7 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
         "external_kev": _number(external["kev3"]["chain_mean_f1"]),
         "external_pointer": _number(external["kev-pointer"]["chain_mean_f1"]),
         "adapter_tensors": changed,
+        **_fresh_panels(runs, arms, pilot_seg),
     }
 
 

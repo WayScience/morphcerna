@@ -4,6 +4,7 @@ import base64
 import gzip
 import io
 import json
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,12 @@ from PIL import Image
 
 from experiments.build_site import build as build_site
 from experiments.full_results import (
+    MODEL_LINKS,
     MODELS,
+    PANEL_NAMES,
+    _model_definitions,
+    _nimble_arms,
+    _nimble_note,
     _outline_image,
     _pilot_components,
     _rebuild_mask,
@@ -70,3 +76,94 @@ def test_pages_build_only_publishes_report_at_the_root(tmp_path: Path) -> None:
     build_site(output, snapshot=snapshot, template=template)
     assert {path.name for path in output.iterdir()} == {"index.html", ".nojekyll"}
     assert (output / "index.html").read_text().endswith("<p>Verified</p>")
+
+
+def _panels(tied: bool = True) -> dict:
+    pair = (
+        {"gain": 0, "tie": 10, "loss": 0} if tied else {"gain": 1, "tie": 8, "loss": 1}
+    )
+    return {
+        name: {
+            "fixed": {"algorithm_top1": 0.9},
+            "nimble": {"algorithm_top1": 0.5},
+            "nimble2choice": {"algorithm_top1": 0.25},
+            "nimbleft": {"paired_vs_fixed": pair},
+        }
+        for name in PANEL_NAMES
+    }
+
+
+def _training(accuracy: float = 0.8) -> dict:
+    return {
+        "train_rows": 120,
+        "validation_rows": 48,
+        "learning_rate": 5e-5,
+        "epoch": 1,
+        "validation_accuracy": accuracy,
+        "components_share": 0.8,
+    }
+
+
+def _answers(shipped: str = "watershed", tuned: str = "components") -> dict:
+    return {
+        "shipped": {name: Counter({shipped: 10}) for name in PANEL_NAMES},
+        "fine-tuned": {name: Counter({tuned: 10}) for name in PANEL_NAMES},
+    }
+
+
+def test_nimble_note_reads_its_numbers_from_the_data() -> None:
+    note = _nimble_note(_panels(), _training(), _answers())
+    assert "50.0% of HeLaCytoNuc fields with the four-choice" in note
+    assert "25.0% of HeLaCytoNuc, 25.0% of Kromp, 25.0% of BBBC038" in note
+    assert "90.0%, 90.0%, 90.0%" in note
+    assert "answered watershed on all 30 fields" in note
+    assert "on 120 pilot training fields" in note
+    assert "exactly the same as the fixed recipe on all 30 fields" in note
+    assert "It answered components on every one of those fields." in note
+    assert "learned the common answer" in note
+
+
+def test_nimble_note_makes_no_claim_the_data_does_not_support() -> None:
+    mixed = {
+        "shipped": {
+            name: Counter({"watershed": 5, "components": 5}) for name in PANEL_NAMES
+        },
+        "fine-tuned": {
+            name: Counter({"components": 5, "watershed": 5}) for name in PANEL_NAMES
+        },
+    }
+    note = _nimble_note(_panels(tied=False), _training(accuracy=0.9), mixed)
+    assert "answered watershed on all" not in note
+    assert "exactly the same as the fixed recipe" not in note
+    assert "on every one of those fields" not in note
+    assert "learned the common answer" not in note
+
+
+def test_nimble_arms_refuse_rows_scored_against_a_different_fixed_recipe(
+    tmp_path: Path,
+) -> None:
+    folder = tmp_path / "coreweave-562"
+    folder.mkdir()
+    results = {"fixed": {"chain_mean_f1": 0.5}, "nimble2choice": {}}
+    (folder / "kromp-nimble2choice-metrics.json").write_text(
+        json.dumps({"results": results})
+    )
+    with pytest.raises(ValueError, match="different rows"):
+        _nimble_arms(tmp_path, "kromp", {"chain_mean_f1": 0.6})
+
+
+def test_every_model_links_to_its_code_or_paper() -> None:
+    assert set(MODEL_LINKS) == set(MODELS)
+    for model, links in MODEL_LINKS.items():
+        assert links, model
+        urls = [url for _, url in links]
+        assert len(set(urls)) == len(urls), model
+        assert all(url.startswith("https://") for url in urls), model
+
+
+def test_definitions_render_each_link_as_an_anchor() -> None:
+    html = _model_definitions()
+    for links in MODEL_LINKS.values():
+        for label, url in links:
+            assert f'<a href="{url}">{label}</a>' in html
+    assert html.count("Learn more:") == len(MODELS)

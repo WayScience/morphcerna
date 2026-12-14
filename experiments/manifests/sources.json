@@ -39,6 +39,25 @@
     "split_unit": "CX7 plate ID",
     "use": "frozen external test only"
   },
+  "external_segmentation_bbbc038": {
+    "dataset": "BBBC038v1",
+    "paper_doi": "10.1038/s41592-019-0612-7",
+    "license": "CC0-1.0",
+    "file": "stage1_train.zip",
+    "sha256": "dcb6edc2690f137406638b2309581a71522c4dff19157d118453b448dcddcb68",
+    "split_unit": "specimen-unresolved (670 mixed-stain training fields)",
+    "use": "frozen external test only"
+  },
+  "external_segmentation_helacytonuc": {
+    "dataset": "HeLaCytoNuc",
+    "record_doi": "10.14278/rodare.3001",
+    "license": "CC-BY-4.0",
+    "file": "HeLaCytoNuc_test.zip",
+    "sha256": "9f50e9b5df435cafb95d3434571df5cf70e0af387f5cdeb06081fb521f5ded0e",
+    "split_unit": "specimen-unresolved (268 published test fields)",
+    "publisher_label": "manual nucleus and cytoplasm instance masks; RGB blue = DNA",
+    "use": "frozen external test only"
+  },
   "external_weights": {
     "tabpfn": {"repo": "Prior-Labs/TabPFN-v2-clf", "revision": "275f19d2add9c2c0de38f9ebaded3856599fa2e7", "file": "tabpfn-v2-classifier-v2_default.ckpt", "sha256": "cf8c519c01eaf1613ee91239006d57b1c806ff5f23ac1aeb1315ba1015210e49"},
     "kev": {"repo": "jaredpalmer/kev-0.8b", "revision": "9a45d25eb2ab761841196625383fa1dff0e56c1e", "file": "adapter_model.safetensors", "sha256": "9b908623acb162118575f4e7a94524f9c139c335be4bfb74d6cfceca01e1885a", "license": "Apache-2.0"},

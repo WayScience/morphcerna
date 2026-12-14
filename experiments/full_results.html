@@ -33,6 +33,7 @@ th[scope=row] { min-width: 8rem; font-weight: 560; }
 dl { display: grid; grid-template-columns: minmax(10rem, max-content) minmax(0, 66ch); gap: .65rem 1rem; }
 dt { font-weight: 650; }
 dd { margin: 0; }
+.links { display: block; margin-top: .3rem; font-size: .9rem; color: #bcc8d9; }
 .example { margin: 28px 0 48px; }
 .sample { overflow-wrap: anywhere; color: #aebbd0; font-size: .9rem; }
 .image-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -52,10 +53,11 @@ footer { border-top: 1px solid #343e4c; padding-top: 16px; color: #bcc8d9; }
 <header>
 <h1><a href="https://github.com/d33bs/morphcerna">morphcerna</a> results</h1>
 <p class="lede">This benchmark compares decisions about image focus, segmentation algorithms, and their configurations. The models use measurements from each image to make those decisions.</p>
-<nav aria-label="On this page"><a href="#models">Models</a><a href="#overall">Overall scores</a><a href="#scores">Task scores</a><a href="#examples">Segmentation examples</a><a href="#focus">Focus examples</a><a href="#details">More results</a></nav>
+<nav aria-label="On this page"><a href="#models">Models</a><a href="#overall">Overall scores</a><a href="#scores">Task scores</a><a href="#fresh">Newer panels</a><a href="#examples">Segmentation examples</a><a href="#focus">Focus examples</a><a href="#details">More results</a></nav>
 </header>
 <section id="models">
 <h2>Models and baselines</h2>
+<p>Each entry ends with links to the code, model page or paper that explains it.</p>
 $model_definitions
 </section>
 <section id="overall">
@@ -64,6 +66,10 @@ $model_definitions
 <p>Focus macro F1 gives both focus classes equal weight. Algorithm F1 scores the best mask the chosen algorithm can produce within the grid. Configuration F1 scores the model’s chosen configuration for each algorithm and averages the two. Both segmentation scores use instance F1, which measures agreement with individual nuclei annotations.</p>
 <p>This score summarizes separate pilot tests. It does not measure an end-to-end workflow. The independent test has no focus labels, so it has no three-task score.</p>
 $overall_table
+<p>Also included: the shipped CP Anywhere AutoSegment selector, scored on
+every panel with reference masks using the same instance-F1 metric. It
+makes one segmentation decision per image without any training.</p>
+$autosegment_overall
 </section>
 <section id="scores">
 <h2>Three decision tasks: scores by model</h2>
@@ -82,6 +88,34 @@ $configuration_tables
 <p>On the independent test, the fixed recipe scored $external_fixed, fine-tuned Kev scored $external_kev, and the original Kev pointer scored $external_pointer. Higher instance F1 means the masks match more of the annotated nuclei.</p>
 $pilot_chain
 $external_chain
+</section>
+<section id="fresh">
+<h2>Newer independent panels</h2>
+<p>After the pilot, four more published image sets were scored with frozen
+models. No model was refit or tuned on them. Each panel is one acquisition
+group on its own, so the 95% plate interval is left out; the delta is the
+mean per-field F1 difference from the fixed recipe, and the last column
+counts fields better / equal / worse.</p>
+<p>Segmentation panels. Kromp used $kromp_fields publisher test fields, BBBC038 used $bbbc038_fields training images with hand-drawn masks, and HeLaCytoNuc used $helacytonuc_fields manually annotated held-out fields with published splits.</p>
+$kromp_chain
+$bbbc038_chain
+$helacytonuc_chain
+$nimble_note
+<h3 id="autosegment">Current AutoSegment baseline</h3>
+<p>The shipped CP Anywhere AutoSegment selector runs with no training and no
+reference annotations: it scores candidate settings by object count and
+confluence balance. Its image-quality gate had no calibrated thresholds for
+these panels, so it kept every image; coverage is reported in the table.</p>
+$autosegment_table
+<p>AutoSegment stays well behind the frozen decision models on every panel
+scored with reference masks.</p>
+<h3 id="focus-z-sweep">Focus on a new modality</h3>
+<p>The light-sheet z-sweep uses published defocus offsets, not human focus
+labels: 1,530 planes across 30 image series, from -50 to +50 micrometers.
+Binary labels were fixed in advance: in focus when the plane is within
+2 micrometers of the published 0 µm offset. The argmax error is how far a
+model's most-confident plane sits from the published focus in each series.</p>
+$lsfm_focus_table
 </section>
 <section id="examples">
 <h2>Segmentation: compare the same field</h2>
@@ -103,8 +137,8 @@ $detail_tables
 </section>
 <footer>
 <p><a href="https://github.com/d33bs/morphcerna/tree/main/docs/src">Methods, data provenance, and model notes</a>. Built with PriorLabs-TabPFN.</p>
-<p>Source runs: CoreWeave 263, 272 and 275, the original Kev pointer run, and the frozen Aitslab transfer run. Image panels use the saved decisions. This page does not run models.</p>
-<p>Image sources: <a href="https://bbbc.broadinstitute.org/BBBC006">BBBC006v1</a> and <a href="https://bbbc.broadinstitute.org/BBBC039">BBBC039v1</a> (Broad Bioimage Benchmark Collection, CC0). <a href="https://doi.org/10.5281/zenodo.6657260">Aitslab-bioimaging1</a> (Malou Arvidsson, Salma Kazemi Rashed and Sonja Aits, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; <a href="https://doi.org/10.1016/j.dib.2022.108769">data paper</a>). The previews are cropped or resized and adjusted for brightness. Model outlines are reconstructions, not new annotations.</p>
+<p>Source runs: CoreWeave 263, 272 and 275, the original Kev pointer run, the frozen Aitslab transfer run, and frozen panels 385 (light-sheet z-sweep), 393 (BBBC038v1), 401 (HeLaCytoNuc), and 412/426/430 (AutoSegment baseline). Image panels use the saved decisions. This page does not run models.</p>
+<p>Image sources: <a href="https://bbbc.broadinstitute.org/BBBC006">BBBC006v1</a>, <a href="https://bbbc.broadinstitute.org/BBBC039">BBBC039v1</a>, <a href="https://bbbc.broadinstitute.org/BBBC038">BBBC038v1</a> (Broad Bioimage Benchmark Collection, CC0). <a href="https://doi.org/10.5281/zenodo.6657260">Aitslab-bioimaging1</a> (Malou Arvidsson, Salma Kazemi Rashed and Sonja Aits, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; <a href="https://doi.org/10.1016/j.dib.2022.108769">data paper</a>). Kromp et al. test fields via <a href="https://www.ebi.ac.uk/biostudies/studies/S-BSST265">BioStudies S-BSST265</a> (CC0; <a href="https://doi.org/10.1038/s41597-020-00608-w">data paper</a>). HeLaCytoNuc via <a href="https://rodare.hzdr.de/record/3001">RODARE</a> (CC BY 4.0). Light-sheet z-sweep: <a href="https://doi.org/10.6084/m9.figshare.18515108.v1">figshare test_small.zip</a> (Li, Chen et al., <a href="https://doi.org/10.1364/boe.427099">Biomedical Optics Express 2021</a>, CC0 via <a href="https://doi.org/10.5061/dryad.s7h44j1mb">Dryad</a>). The previews are cropped or resized and adjusted for brightness. Model outlines are reconstructions, not new annotations.</p>
 </footer>
 </main>
 <script>

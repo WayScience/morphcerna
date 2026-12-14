@@ -56,17 +56,19 @@ for (const engine of [chromium, firefox]) {
       '1. Focus quality', '2. Algorithm selection', '3. Parameter configuration',
       'Combined segmentation result',
     ]);
-    assert.deepEqual(data.taskRows, [10, 10, 9, 10, 9, 10, 9]);
-    assert.deepEqual(data.tableRows, [10, 10, 10, 9, 10, 9, 10, 9, 10, 3, 10, 8, 32, 10]);
+    assert.deepEqual(data.taskRows, [10, 10, 9, 10, 9, 11, 9]);
+    assert.deepEqual(data.tableRows, [
+      10, 4, 10, 10, 9, 10, 9, 11, 9, 13, 13, 14, 3, 11, 10, 3, 10, 8, 32, 10,
+    ]);
     assert.equal(data.assets, 96);
     assert.deepEqual(data.scripts, ['']);
     assert.ok(data.offline && data.aligned);
     assert.equal(await page.locator('main > section').first().getAttribute('id'), 'models');
     const definitions = await page.locator('#models dt').allTextContents();
-    const leaderboard = page.locator('#overall table');
+    const leaderboard = page.locator('#overall table').first();
     const names = leaderboard.locator('tbody th');
     const originalOrder = await names.allTextContents();
-    assert.deepEqual([...definitions].sort(), [...originalOrder].sort());
+    for (const name of originalOrder) assert.ok(definitions.includes(name));
     assert.equal(originalOrder[0], 'CatBoost');
     assert.equal(originalOrder.at(-1), 'Kev frozen backbone');
     const components = await leaderboard.locator('tbody tr').evaluateAll(rows =>
