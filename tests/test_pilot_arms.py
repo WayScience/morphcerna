@@ -127,3 +127,33 @@ def test_the_test_inputs_follow_the_record_order(bench: Path) -> None:
     assert len(records) == FIELDS
     assert inputs["algorithm_selection"].shape == (FIELDS, len(FEATURE_MAP))
     assert inputs["parameter_configuration"].shape[0] == FIELDS * len(ALGORITHMS)
+
+
+def test_saved_predictions_are_scored_like_any_other_arm(
+    bench: Path, tmp_path: Path
+) -> None:
+    from experiments.pilot_arms import main
+
+    saved = tmp_path / "saved.npz"
+    np.savez_compressed(saved, **_arm(bench, 21))  # ty: ignore[invalid-argument-type]
+    out = tmp_path / "stored.json"
+    import sys
+
+    sys.argv = [
+        "pilot_arms",
+        "stored",
+        str(bench),
+        str(out),
+        "--predictions",
+        "saved",
+        str(saved),
+    ]
+    main()
+    result = json.loads(out.read_text())
+    assert result["test_table_sha256"] == "abc"
+    assert "diagnostic only" in result["scope"]
+    expected = score_arms(bench, {"saved": _arm(bench, 21)})["saved"]
+    assert result["results"]["saved"][SEG]["chain_mean_f1"] == pytest.approx(
+        expected[SEG]["chain_mean_f1"]
+    )
+    assert QC in result["results"]["saved"]

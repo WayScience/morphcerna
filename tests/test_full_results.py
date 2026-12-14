@@ -17,10 +17,13 @@ from experiments.full_results import (
     FOOTPRINT_SIZES,
     MODEL_LINKS,
     MODELS,
+    NO_NUMBER,
     PANEL_NAMES,
     PILOT_ARM_FILES,
     PILOT_ARMS,
+    SUMMARY_CHAIN_COHORTS,
     TASKS,
+    Reason,
     _footprint_cells,
     _footprints,
     _later_arms_note,
@@ -33,6 +36,7 @@ from experiments.full_results import (
     _pilot_components,
     _rebuild_mask,
     _size_text,
+    _summary_cell,
     _summary_inputs,
     _summary_table,
 )
@@ -221,7 +225,8 @@ def test_overall_table_lists_models_without_a_focus_score_last() -> None:
 def _arm_files(tmp_path: Path, sha: str, fixed_rows: list[dict]) -> Path:
     runs = tmp_path / "runs"
     for names, pilot_file, external_file in PILOT_ARM_FILES:
-        (runs / pilot_file).parent.mkdir(parents=True, exist_ok=True)
+        for path in (pilot_file, external_file):
+            (runs / path).parent.mkdir(parents=True, exist_ok=True)
         pilot_rows = [{"image_id": f"f{i}"} for i in range(2)]
         (runs / pilot_file).write_text(
             json.dumps(
@@ -281,34 +286,78 @@ def test_later_arms_note_reads_the_refit_check_and_ties_from_the_data() -> None:
     assert "all scored" not in note
 
 
-def test_summary_table_puts_each_model_on_one_row_with_dashes_for_missing_cohorts() -> (
+FOCUS_CELLS = 2  # the pilot three-task score and the light-sheet score
+
+
+def _complete_chain(models: tuple[str, ...]) -> dict:
+    cohorts = ("pilot", "aitslab", "kromp", "bbbc038", "helacytonuc")
+    return {
+        cohort: {model: 0.5 + 0.01 * i for i, model in enumerate(models)}
+        for cohort in cohorts
+    }
+
+
+def test_summary_table_puts_each_model_on_one_row_and_says_why_a_cell_is_empty() -> (
     None
 ):
-    chain = {
-        "pilot": {"fixed": 0.8, "tabdpt": 0.81, "nimble2choice": 0.7},
-        "aitslab": {"fixed": 0.83, "tabdpt": 0.79},
-        "kromp": {"fixed": 0.65, "tabdpt": 0.64},
-        "bbbc038": {"fixed": 0.64},
-        "helacytonuc": {"fixed": 0.88, "tabdpt": 0.89},
+    models = ("fixed", "tabdpt", "nimble2choice")
+    chain = _complete_chain(models)
+    footprints = {
+        model: {"storage": 6_000, "memory": (156_000_000, "RAM")} for model in models
     }
-    footprints = {"fixed": {"storage": 6_000, "memory": (156_000_000, "RAM")}}
     table = _summary_table(
         {"fixed": 0.71, "tabdpt": 0.77},
         chain,
-        {"fixed": {"macro_f1": 0.41}},
+        {"fixed": {"macro_f1": 0.41}, "tabdpt": {"macro_f1": 0.45}},
         footprints,
     )
     body = table.split("<tbody>")[1]
-    assert body.count("<tr>") == len(chain["pilot"])
-    labels = [MODELS[name][0] for name in ("fixed", "tabdpt", "nimble2choice")]
-    assert sorted(labels, key=table.index) == labels  # most cohorts first
+    assert body.count("<tr>") == len(models)
     nimble = body.split(MODELS["nimble2choice"][0])[1].split("</tr>")[0]
-    assert "<td>1</td>" in nimble
-    # A model with a measurement shows it; one without shows dashes.
+    # Nimble has no focus step: both cells say so, and the reason is in the cell.
+    assert nimble.count('class="reason"') == FOCUS_CELLS
+    assert nimble.count(">n/a</td>") == FOCUS_CELLS
+    assert "no focus step" in nimble
+    assert "<td>—</td>" not in body
     fixed = body.split(MODELS["fixed"][0])[1].split("</tr>")[0]
     assert '<td data-value="6000.0">6 KB</td>' in fixed
     assert '<td data-value="156000000.0">156 MB RAM</td>' in fixed
-    assert nimble.count("<td>—</td>") == len(chain) + 1 + 2
+    assert "<td>6</td>" in fixed  # all six cohorts scored
+    assert "<td>5</td>" in nimble  # five chain cohorts; no light-sheet focus
+
+
+def test_a_gap_without_a_stated_reason_stops_the_build() -> None:
+    chain = _complete_chain(("fixed", "tabdpt"))
+    del chain["kromp"]["tabdpt"]
+    with pytest.raises(ValueError, match="tabdpt has no kromp score"):
+        _summary_table(
+            {"fixed": 0.7, "tabdpt": 0.7},
+            chain,
+            {"fixed": {"macro_f1": 0.4}, "tabdpt": {"macro_f1": 0.4}},
+            {},
+        )
+
+
+def test_every_stated_reason_names_a_real_model_and_column() -> None:
+    columns = {
+        "three_task",
+        "light_sheet",
+        *(name for name, _ in SUMMARY_CHAIN_COHORTS),
+    }
+    assert set(NO_NUMBER) <= set(MODELS)
+    for model, cells in NO_NUMBER.items():
+        assert set(cells) <= columns, model
+        for text, why in cells.values():
+            assert text in {"n/a", "not run"}
+            assert why.endswith(".")
+
+
+def test_the_unrepeatable_four_choice_prompt_is_not_hidden() -> None:
+    cell = _summary_cell("nimble", "kromp", None)
+    assert isinstance(cell, Reason)
+    assert cell.text == "not run"
+    assert "wording was not saved" in cell.why
+    assert _summary_cell("nimble", "kromp", 0.5) == "0.500"
 
 
 def test_summary_inputs_add_autosegment_to_each_panel() -> None:

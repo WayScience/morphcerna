@@ -49,6 +49,7 @@ def _permissive_profile() -> QcProfile:
 
 
 _FIELD_RUNNERS = {
+    "experiments.transfer": "aits_fields",
     "experiments.bbbc038_transfer": "dsb_fields",
     "experiments.helacytonuc_transfer": "fields",
     "experiments.kromp_transfer": "kromp_fields",
@@ -128,6 +129,7 @@ def _run_panel(
 
 
 PANEL_MODULES = (
+    "experiments.transfer",
     "experiments.bbbc038_transfer",
     "experiments.helacytonuc_transfer",
     "experiments.kromp_transfer",

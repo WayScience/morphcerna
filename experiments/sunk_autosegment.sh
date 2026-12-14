@@ -18,5 +18,5 @@ archive=$(find "$root" -maxdepth 1 -name "dataset.zip" | head -1 || true)
 arch=${archive:?dataset.zip must be staged in the run root}
 read -r expected _ < <(sha256sum "$arch")
 printf '%s autosegment %s\n' "$(date -u +%FT%TZ)" "$module"
-timeout 12600 "$full/kev-env/bin/python" -u -m experiments.autosegment_baseline "$module" "$arch" "$expected" "$root/panel" --channel "${5:-}"
+timeout 12600 "$full/kev-env/bin/python" -u -m experiments.autosegment_baseline panel "$module" "$arch" "$expected" "$root/panel" --channel "${5:-}"
 (cd "$root/panel" && sha256sum autosegment.json > autosegment.sha256 && sha256sum --quiet -c autosegment.sha256)

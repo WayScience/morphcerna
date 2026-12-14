@@ -11,6 +11,7 @@ from io import BytesIO
 from pathlib import Path
 from statistics import mean, median
 from string import Template
+from typing import NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -141,6 +142,8 @@ PILOT_ARMS: tuple[str, ...] = (
     "realmlp",
     "tabm",
     "mitra",
+    "residual",
+    "tabular-linear",
     "nimble2choice",
     "nimbleft",
 )
@@ -155,6 +158,11 @@ PILOT_ARM_FILES = (
         ("mitra",),
         "coreweave-570/pilot-mitra-metrics.json",
         "coreweave-570/aits-mitra-metrics.json",
+    ),
+    (
+        ("residual", "tabular-linear"),
+        "coreweave-613/pilot-stored-metrics.json",
+        "aits-residual/metrics.json",
     ),
     (
         ("nimble2choice",),
@@ -187,7 +195,18 @@ def _interval(values: list[float] | None) -> str:
     return " to ".join(f"{value:+.3f}" for value in values) if values else "—"
 
 
-def _score_cell(value: str | float | tuple[str, float]) -> str:
+class Reason(NamedTuple):
+    """A cell with no number, and why."""
+
+    text: str
+    why: str
+
+
+def _score_cell(value: str | float | tuple[str, float] | Reason) -> str:
+    if isinstance(value, Reason):
+        return (
+            f'<td class="reason" title="{escape(value.why)}">{escape(value.text)}</td>'
+        )
     if isinstance(value, tuple):  # text to show, number to sort by
         text, number = value
         return f'<td data-value="{number!r}">{escape(text)}</td>'
@@ -199,7 +218,7 @@ def _score_cell(value: str | float | tuple[str, float]) -> str:
 def _table(
     title: str,
     headings: tuple[str, ...],
-    rows: Iterable[Iterable[str | float | tuple[str, float]]],
+    rows: Iterable[Iterable[str | float | tuple[str, float] | Reason]],
     *,
     sort_column: int | None = None,
 ) -> str:
@@ -850,13 +869,17 @@ def _lsfm_merged(runs: Path) -> dict:
     scores = _json(runs / "coreweave-385/panel/metrics.json")["scores"]
     foundation = _json(runs / "coreweave-453/lsfm-foundation.json")["scores"]
     mitra = _json(runs / "coreweave-483/lsfm-mitra.json")["scores"]
+    added = _json(runs / FILL_RUNS["lsfm"] / "fill-metrics.json")["scores"]
+    later = (foundation, mitra, added)
     return {
         **scores,
-        "models": {**scores["models"], **foundation["models"], **mitra["models"]},
+        "models": {
+            **scores["models"],
+            **{k: v for s in later for k, v in s["models"].items()},
+        },
         "defocus_errors": {
             **scores["defocus_errors"],
-            **foundation["defocus_errors"],
-            **mitra["defocus_errors"],
+            **{k: v for s in later for k, v in s["defocus_errors"].items()},
         },
     }
 
@@ -1044,6 +1067,43 @@ def _footprint_note(runs: Path, footprints: dict) -> str:
     return text
 
 
+def _gaps_note(runs: Path) -> str:
+    """Explain the cells that were filled in later and the ones that cannot be."""
+    aitslab = _json(runs / FILL_RUNS["aitslab"] / "fill-metrics.json")
+    checks = aitslab["checks_max_prediction_difference"]
+    known = aitslab["known_differences"]
+    exact = max(value for name, value in checks.items() if name not in known)
+    stored = _json(runs / "aits-transfer-verified/metrics.json")["results"]["tabpfn"]
+    again = aitslab["results"]["tabpfn"]
+    same = abs(stored["chain_mean_f1"] - again["chain_mean_f1"]) < SAME_SCORE
+    note = (
+        "<p>Every cell holds a score or says why it cannot. <em>n/a</em> means the "
+        "model has no such step: Nimble only picks the algorithm, and AutoSegment "
+        "makes no focus or configuration decisions. <em>not run</em> means the "
+        "four-choice Nimble prompt was only run on HeLaCytoNuc and its exact "
+        "wording was not saved, so it cannot be repeated on the other cohorts. "
+        "Point at a cell to read its reason.</p>"
+        "<p>Models were added to the cohorts they had not been run on with the "
+        "same procedure as before. First, the procedure was run again on "
+        "Aitslab, where the predictions were already stored. Kev fine-tuned, Kev "
+        "frozen backbone and both TabICL models matched the stored predictions to "
+        f"within {exact:.0e}. TabPFN did not match: its re-run differs from the "
+        f"stored predictions by up to {known['tabpfn']:.3f} in probability"
+        f"{', but the chain F1 is the same' if same else ' and the chain F1 changed'}"
+        f" ({_number(stored['chain_mean_f1'])} stored, "
+        f"{_number(again['chain_mean_f1'])} re-run). The cause was not found. The "
+        "same TabPFN procedure does reproduce the stored pilot predictions "
+        "exactly, so Kromp, BBBC038v1 and HeLaCytoNuc use the re-run, and Aitslab "
+        "keeps its stored TabPFN.</p>"
+        "<p>Kev + trained residual and Kev prior, linear control were scored on "
+        "the pilot test fields by an earlier run, using the same frozen "
+        "correction. Those test fields had been looked at before, so treat the "
+        "two rows as diagnostic. On Aitslab the same frozen correction was "
+        "applied with no refitting.</p>"
+    )
+    return note
+
+
 def _summary_inputs(
     pilot: dict,
     pilot_seg: dict,
@@ -1067,10 +1127,54 @@ def _summary_inputs(
     return three_task, chain
 
 
+NO_FOCUS = "Nimble only picks the algorithm; it has no focus step to score."
+NO_DECISIONS = (
+    "AutoSegment is a segmentation baseline: it makes no focus or "
+    "configuration decisions to score."
+)
+NOT_REPEATABLE = (
+    "The four-choice prompt was only run on HeLaCytoNuc. Its exact wording was "
+    "not saved, so it cannot be repeated on this cohort. The two-choice rows "
+    "replace it."
+)
+# Cells that cannot hold a number, with the reason. Every other cell must.
+NO_NUMBER: dict[str, dict[str, tuple[str, str]]] = {
+    "nimble": {
+        "three_task": ("n/a", NO_FOCUS),
+        "light_sheet": ("n/a", NO_FOCUS),
+        "pilot": ("not run", NOT_REPEATABLE),
+        "aitslab": ("not run", NOT_REPEATABLE),
+        "kromp": ("not run", NOT_REPEATABLE),
+        "bbbc038": ("not run", NOT_REPEATABLE),
+    },
+    "nimble2choice": {
+        "three_task": ("n/a", NO_FOCUS),
+        "light_sheet": ("n/a", NO_FOCUS),
+    },
+    "nimbleft": {
+        "three_task": ("n/a", NO_FOCUS),
+        "light_sheet": ("n/a", NO_FOCUS),
+    },
+    "autosegment": {
+        "three_task": ("n/a", NO_DECISIONS),
+        "light_sheet": ("n/a", NO_DECISIONS),
+    },
+}
+
+
+def _summary_cell(model: str, column: str, value: float | None) -> str | Reason:
+    if value is not None:
+        return _number(value)
+    reason = NO_NUMBER.get(model, {}).get(column)
+    if reason is None:
+        raise ValueError(f"{model} has no {column} score and no stated reason")
+    return Reason(*reason)
+
+
 def _summary_table(
     three_task: dict, chain: dict, light_sheet: dict, footprints: dict
 ) -> str:
-    """One row per model, one column per cohort; a dash means it was not run."""
+    """One row per model and one column per cohort; empty cells say why."""
     focus = {model: score["macro_f1"] for model, score in light_sheet.items()}
     rows = []
     for model in MODELS:
@@ -1079,6 +1183,11 @@ def _summary_table(
         if cohorts:
             values = [three_task.get(model), *scores, focus.get(model)]
             rows.append((model, values, cohorts))
+    columns = (
+        "three_task",
+        *(cohort for cohort, _ in SUMMARY_CHAIN_COHORTS),
+        "light_sheet",
+    )
     rows.sort(key=lambda row: (-row[2], -(row[1][0] or 0.0), MODELS[row[0]][0]))
     return _table(
         "All cohorts in one table",
@@ -1094,7 +1203,10 @@ def _summary_table(
         (
             (
                 MODELS[model][0],
-                *("—" if value is None else _number(value) for value in values),
+                *(
+                    _summary_cell(model, column, value)
+                    for column, value in zip(columns, values, strict=True)
+                ),
                 str(cohorts),
                 *_footprint_cells(footprints.get(model)),
             )
@@ -1111,6 +1223,7 @@ def _autosegment_arms(runs: Path, fixed_by_panel: dict[str, dict]) -> dict:
         "coreweave-430": "kromp",
         "coreweave-426": "bbbc038",
         "coreweave-412": "helacytonuc",
+        AITS_AUTOSEGMENT: "aitslab",
     }
     return {
         panel: _autosegment_arm(_json(runs / run / "autosegment.json"), fixed)
@@ -1395,6 +1508,31 @@ def _later_arms_note(pilot: dict, external: dict, refit: dict) -> str:
     return text
 
 
+SAME_SCORE = 1e-9
+FILL_RUNS = {
+    "aitslab": "coreweave-612",
+    "kromp": "coreweave-602",
+    "bbbc038": "coreweave-614",
+    "helacytonuc": "coreweave-604",
+    "lsfm": "coreweave-615",
+}
+AITS_AUTOSEGMENT = "aits-autosegment"
+
+
+def _fill_scores(
+    runs: Path, panel: str, fixed: dict, only: tuple[str, ...] = ()
+) -> dict:
+    """Models scored later on a frozen panel, checked against its fixed rows."""
+    payload = _json(runs / FILL_RUNS[panel] / "fill-metrics.json")
+    if payload["results"]["fixed"]["per_field"] != fixed["per_field"]:
+        raise ValueError(f"{panel}: the added models were scored on different rows")
+    return {
+        arm: score
+        for arm, score in payload["results"].items()
+        if arm != "fixed" and (not only or arm in only)
+    }
+
+
 def _fresh_panel_scores(runs: Path) -> dict[str, dict]:
     scores = {
         "kromp": _json(runs / "coreweave-kromp-chain/panel/metrics.json")["results"],
@@ -1408,10 +1546,14 @@ def _fresh_panel_scores(runs: Path) -> dict[str, dict]:
         scores[panel] = {**extra, **frozen}
     for panel, panel_scores in scores.items():
         panel_scores.update(_nimble_arms(runs, panel, panel_scores["fixed"]))
+        added = _fill_scores(runs, panel, panel_scores["fixed"])
+        if added.keys() & panel_scores.keys():
+            raise ValueError(f"{panel}: an added model was already scored")
+        panel_scores.update(added)
     return scores
 
 
-def _fresh_panels(runs: Path, arms: dict, pilot_seg: dict) -> dict:
+def _fresh_panels(runs: Path, arms: dict, pilot_seg: dict, external: dict) -> dict:
     panel_scores = _fresh_panel_scores(runs)
     titles = {
         "kromp": "Kromp · S-BSST265",
@@ -1437,10 +1579,17 @@ def _fresh_panels(runs: Path, arms: dict, pilot_seg: dict) -> dict:
             {**panel_scores["helacytonuc"], "autosegment": arms["helacytonuc"]},
             "helacytonuc",
         ),
+        "Independent test · Aitslab-bioimaging1": (
+            {**external, "autosegment": arms["aitslab"]},
+            "aitslab",
+        ),
     }
     rows = []
     for title, (scores, name) in keyed.items():
-        best = max(scores, key=lambda key: scores[key]["chain_mean_f1"])
+        best = max(
+            (key for key in scores if key != "autosegment"),
+            key=lambda key: scores[key]["chain_mean_f1"],
+        )
         rows.append(
             (
                 title,
@@ -1484,6 +1633,9 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
     if external.keys() != expected_external:
         raise ValueError("external model set differs from the report")
     external = {model: external[model] for model in MODELS if model in external}
+    external["composed"] = _fill_scores(
+        runs, "aitslab", external["fixed"], only=("composed",)
+    )["composed"]
     test_sha = metrics["split_audit"]["tables"]["test"]["sha256"]
     later_pilot, later_external = _pilot_arms(
         runs, test_sha, pilot["fixed"][SEG], external["fixed"]
@@ -1526,18 +1678,21 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
             "fixed"
         ],
     }
+    fresh_fixed["aitslab"] = external["fixed"]
     arms = _autosegment_arms(runs, fresh_fixed)
     pilot_seg["autosegment"] = arms["pilot"]
+    external_seg = {**external_all, "autosegment": arms["aitslab"]}
     return {
         "model_definitions": _model_definitions(),
         "summary_table": _summary_table(
             *_summary_inputs(
-                pilot_all, pilot_seg, external_all, _fresh_panel_scores(runs), arms
+                pilot_all, pilot_seg, external_seg, _fresh_panel_scores(runs), arms
             ),
             _lsfm_merged(runs)["models"],
             footprints,
         ),
         "footprint_note": _footprint_note(runs, footprints),
+        "gaps_note": _gaps_note(runs),
         "overall_table": _overall_table(pilot_all),
         "later_arms_note": _later_arms_note(
             pilot_all, external_all, _json(runs / MITRA_REFIT_CHECK)
@@ -1554,7 +1709,7 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
         ),
         "pilot_chain": _chain_table(pilot_seg, "Pilot · BBBC039v1"),
         "external_chain": _chain_table(
-            external_all, "Independent test · Aitslab-bioimaging1"
+            external_seg, "Independent test · Aitslab-bioimaging1"
         ),
         "focus_examples": _focus_examples(
             data / "bbbc006", focus, {m: probabilities[m] for m in PILOT_MODELS}
@@ -1578,7 +1733,7 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
         "external_kev": _number(external["kev3"]["chain_mean_f1"]),
         "external_pointer": _number(external["kev-pointer"]["chain_mean_f1"]),
         "adapter_tensors": changed,
-        **_fresh_panels(runs, arms, pilot_seg),
+        **_fresh_panels(runs, arms, pilot_seg, external_all),
     }
 
 

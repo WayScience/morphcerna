@@ -56,11 +56,11 @@ for (const engine of [chromium, firefox]) {
       '1. Focus quality', '2. Algorithm selection', '3. Parameter configuration',
       'Combined segmentation result',
     ]);
-    assert.deepEqual(data.taskRows, [14, 16, 15, 16, 15, 17, 15]);
+    assert.deepEqual(data.taskRows, [16, 18, 18, 18, 18, 19, 19]);
     assert.deepEqual(data.tableRows, [
-      20, 16, 4, 14, 16, 15, 16, 15, 17, 15, 13, 13, 14, 3, 11, 10, 3, 10, 8, 32, 10,
+      20, 18, 5, 16, 18, 18, 18, 18, 19, 19, 19, 19, 20, 3, 16, 10, 3, 10, 8, 32, 10,
     ]);
-    assert.equal(data.assets, 96);
+    assert.equal(data.assets, 100);
     assert.deepEqual(data.scripts, ['']);
     assert.ok(data.offline && data.aligned);
     assert.equal(await page.locator('main > section').first().getAttribute('id'), 'models');
@@ -120,10 +120,28 @@ for (const engine of [chromium, firefox]) {
     await summary.getByRole('button', {name: 'Kromp chain F1'}).click();
     const column = await summary.locator('tbody tr').evaluateAll((rows, index) =>
       rows.map(row => row.cells[index].textContent), kromp);
-    const scores = column.filter(value => value !== '—').map(Number);
-    assert.ok(scores.length > 1 && scores.length < column.length);
+    // Every cell holds a score, or says why not. Only the unrepeatable four-choice
+    // Nimble prompt has no Kromp score; it sorts last.
+    const scores = column.filter(value => value !== 'not run').map(Number);
+    assert.ok(scores.length > 1 && scores.every(Number.isFinite));
+    assert.equal(scores.length, column.length - 1);
     assert.deepEqual(scores, scores.toSorted((a, b) => b - a));
-    assert.ok(column.slice(scores.length).every(value => value === '—'));
+    assert.deepEqual(column.slice(scores.length), ['not run']);
+    // Cells that say "n/a" sort to the bottom whichever way the column is ordered.
+    for (const direction of [1, 2]) {
+      await summary.getByRole('button', {name: 'Pilot three-task score'}).click();
+      const cells = await summary.locator('tbody tr').evaluateAll(rows =>
+        rows.map(row => row.cells[1].textContent.trim()));
+      const done = cells.filter(value => value !== 'n/a');
+      assert.ok(done.length > 1 && done.every(value => Number.isFinite(Number(value))));
+      assert.deepEqual(cells.slice(done.length), cells.slice(done.length).map(() => 'n/a'), `click ${direction}`);
+      assert.ok(cells.length - done.length > 0);
+    }
+    // No blank cell is left: each "n/a" and "not run" carries its reason.
+    const bare = await summary.locator('tbody td').evaluateAll(cells =>
+      cells.filter(cell => cell.textContent.trim() === '—' || (
+        /^(n\/a|not run)$/.test(cell.textContent.trim()) && !cell.title)).length);
+    assert.equal(bare, 0);
     const config = page.locator('#scores table').nth(3);
     await config.getByRole('button', {name: /Configuration regret/}).click();
     const regrets = await config.locator('tbody tr').evaluateAll(rows =>
@@ -133,7 +151,7 @@ for (const engine of [chromium, firefox]) {
     assert.match(data.scoreText, /0\.833/);
     assert.match(data.scoreText, /0\.821/);
     assert.match(data.scoreText, /0\.792/);
-    assert.deepEqual(data.crops.map(crop => crop.panels), [12, 12, 11, 11]);
+    assert.deepEqual(data.crops.map(crop => crop.panels), [12, 12, 12, 12]);
     for (const crop of data.crops) {
       assert.ok(crop.adjacent);
       assert.ok(crop.painted.every(Boolean), JSON.stringify(crop));

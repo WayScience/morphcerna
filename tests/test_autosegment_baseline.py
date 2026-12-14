@@ -66,3 +66,11 @@ def test_run_panel_uses_ship_defaults_and_scores_all_fields(
     assert payload["decision_coverage"] == pytest.approx(1.0)
     assert -1.0 <= payload["mean_instance_f1"] <= 1.0
     assert (tmp_path / "out/autosegment.json").exists()
+
+
+def test_every_panel_module_has_a_field_reader() -> None:
+    from experiments.autosegment_baseline import _FIELD_RUNNERS, PANEL_MODULES
+
+    assert set(PANEL_MODULES) == set(_FIELD_RUNNERS)
+    # Aitslab's reader lives in the shared transfer module.
+    assert _FIELD_RUNNERS["experiments.transfer"] == "aits_fields"

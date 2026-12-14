@@ -146,6 +146,29 @@ def nimble(args: Any) -> None:  # noqa: ANN401
     print(json.dumps({args.arm: round(results[args.arm][SEG]["chain_mean_f1"], 4)}))
 
 
+def stored(args: Any) -> None:  # noqa: ANN401
+    """Score predictions that were saved earlier on the pilot test fields."""
+    outputs: dict[str, Outputs] = {}
+    for arm, path in args.predictions:
+        with np.load(path, allow_pickle=False) as data:
+            outputs[arm] = {task: data[task] for task in TASKS}
+    results = score_arms(args.bench, outputs)
+    _write(
+        args.out,
+        args.bench,
+        (
+            "pilot test fields; predictions saved earlier by their own runs; "
+            "no refit; the test fields were exposed before, so diagnostic only"
+        ),
+        results,
+    )
+    print(
+        json.dumps(
+            {arm: round(s[SEG]["chain_mean_f1"], 4) for arm, s in results.items()}
+        )
+    )
+
+
 def export(args: Any) -> None:  # noqa: ANN401
     """Write the pilot test inputs in the layout the Nimble client reads."""
     _, inputs = pilot_test_records(args.bench)
@@ -164,7 +187,7 @@ def main() -> None:
     """Run one stage from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="stage", required=True)
-    for name in ("export", "tabular", "nimble"):
+    for name in ("export", "tabular", "nimble", "stored"):
         stage = sub.add_parser(name)
         stage.add_argument("bench", type=Path)
         stage.add_argument("out", type=Path)
@@ -173,8 +196,21 @@ def main() -> None:
         if name == "nimble":
             stage.add_argument("answers", type=Path)
             stage.add_argument("--arm", required=True)
+        if name == "stored":
+            stage.add_argument(
+                "--predictions",
+                nargs=2,
+                action="append",
+                metavar=("ARM", "NPZ"),
+                type=str,
+                required=True,
+            )
     args = parser.parse_args()
-    {"export": export, "tabular": tabular, "nimble": nimble}[args.stage](args)
+    if args.stage == "stored":
+        args.predictions = [(arm, Path(path)) for arm, path in args.predictions]
+    {"export": export, "tabular": tabular, "nimble": nimble, "stored": stored}[
+        args.stage
+    ](args)
 
 
 if __name__ == "__main__":

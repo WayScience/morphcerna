@@ -29,6 +29,7 @@ th[aria-sort=ascending] button::after { content: ' ▲'; }
 th[aria-sort=descending] button::after { content: ' ▼'; }
 th[scope=col] button:focus-visible { outline: 2px solid #9bceff; outline-offset: 4px; }
 td { white-space: nowrap; }
+td.reason { color: #aebbd0; font-style: italic; cursor: help; text-decoration: underline dotted #6b7a90; }
 th[scope=row] { min-width: 8rem; font-weight: 560; }
 dl { display: grid; grid-template-columns: minmax(10rem, max-content) minmax(0, 66ch); gap: .65rem 1rem; }
 dt { font-weight: 650; }
@@ -69,6 +70,7 @@ $model_definitions
 <p>Each row is one model. Each column is one cohort. A dash means the model was not run on that cohort. The three-task score is the pilot score below. The other columns are chain F1 (algorithm choice and configuration together) on each segmentation cohort, and focus macro F1 on the light-sheet z-sweep. Columns are not averaged, because the models were run on different cohorts.</p>
 $summary_table
 $footprint_note
+$gaps_note
 <h3 id="pilot-overall">Pilot: three-task score</h3>
 $overall_table
 $later_arms_note
@@ -155,8 +157,9 @@ for (const table of document.querySelectorAll('#overall table, #scores table')) 
   headers.forEach((header, column) => {
     const label = header.textContent;
     const values = new Map(rows.map(row => [row, row.cells[column].dataset.value ?? row.cells[column].textContent]));
-    const missing = value => value.trim() === '—';
-    const numeric = [...values.values()].every(value => missing(value) || (value.trim() !== '' && Number.isFinite(Number(value))));
+    // A cell with no number (a dash, or "n/a" / "not run" with its reason) sorts last.
+    const empty = row => row.cells[column].classList.contains('reason') || row.cells[column].textContent.trim() === '—';
+    const numeric = rows.every(row => empty(row) || (values.get(row).trim() !== '' && Number.isFinite(Number(values.get(row)))));
     if (!numeric && column !== 0) return;
     const button = document.createElement('button');
     button.type = 'button';
@@ -171,9 +174,9 @@ for (const table of document.querySelectorAll('#overall table, #scores table')) 
         const left = values.get(a);
         const right = values.get(b);
         const byName = a.cells[0].textContent.localeCompare(b.cells[0].textContent);
-        if (numeric && (missing(left) || missing(right))) {
+        if (numeric && (empty(a) || empty(b))) {
           // Rows without a score stay at the bottom in either direction.
-          return (missing(left) - missing(right)) || byName;
+          return (empty(a) - empty(b)) || byName;
         }
         const difference = numeric ? Number(left) - Number(right) : left.localeCompare(right);
         return (ascending ? difference : -difference) || byName;
