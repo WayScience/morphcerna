@@ -39,3 +39,715 @@ references:
         family-names: Boulegroun
     repository-code: "https://github.com/AminBlg/SimpleEnglish"
     license: MIT
+  - type: data
+    title: "BBBC006v1"
+    authors:
+      - name: "Broad Bioimage Benchmark Collection"
+    url: "https://bbbc.broadinstitute.org/BBBC006"
+    scope: "Focus task: training, validation and test wells."
+    notes: >-
+      Images of U2OS cells at several focal planes, with expert in-focus
+      labels. The data page says the author waived copyright on the images and
+      ground truth.
+  - type: article
+    title: "Annotated high-throughput microscopy image sets for validation"
+    authors:
+      - given-names: "Vebjorn"
+        family-names: "Ljosa"
+      - given-names: "Katherine L"
+        family-names: "Sokolnicki"
+      - given-names: "Anne E"
+        family-names: "Carpenter"
+    journal: "Nature Methods"
+    year: 2012
+    volume: 9
+    issue: 7
+    start: 637
+    end: 637
+    doi: "10.1038/nmeth.2083"
+    scope: >-
+      Describes the Broad Bioimage Benchmark Collection that holds BBBC006v1.
+  - type: data
+    title: "BBBC039v1"
+    authors:
+      - name: "Broad Bioimage Benchmark Collection"
+    url: "https://bbbc.broadinstitute.org/BBBC039"
+    license: "CC0-1.0"
+    scope: "Pilot nuclei segmentation task."
+    notes: "Independent manual annotations of U2OS nuclei in 200 fields."
+  - type: article
+    title: >-
+      Evaluation of Deep Learning Strategies for Nucleus Segmentation in
+      Fluorescence Images
+    authors:
+      - given-names: "Juan C."
+        family-names: "Caicedo"
+      - given-names: "Jonathan"
+        family-names: "Roth"
+      - given-names: "Allen"
+        family-names: "Goodman"
+      - given-names: "Tim"
+        family-names: "Becker"
+      - given-names: "Kyle W."
+        family-names: "Karhohs"
+      - given-names: "Matthieu"
+        family-names: "Broisin"
+      - given-names: "Csaba"
+        family-names: "Molnar"
+      - given-names: "Claire"
+        family-names: "McQuin"
+      - given-names: "Shantanu"
+        family-names: "Singh"
+      - given-names: "Fabian J."
+        family-names: "Theis"
+      - given-names: "Anne E."
+        family-names: "Carpenter"
+    journal: "Cytometry Part A"
+    year: 2019
+    volume: 95
+    issue: 9
+    start: 952
+    end: 965
+    doi: "10.1002/cyto.a.23863"
+    scope: "Describes BBBC039v1."
+  - type: data
+    title: "BBBC038v1"
+    authors:
+      - name: "Broad Bioimage Benchmark Collection"
+    url: "https://bbbc.broadinstitute.org/BBBC038"
+    license: "CC0-1.0"
+    scope: "Frozen external test only."
+    notes: >-
+      The training images with hand-drawn masks from the 2018 Data Science
+      Bowl. This project used the 670 stage 1 training fields.
+  - type: article
+    title: >-
+      Nucleus segmentation across imaging experiments: the 2018 Data Science
+      Bowl
+    authors:
+      - given-names: "Juan C."
+        family-names: "Caicedo"
+      - given-names: "Allen"
+        family-names: "Goodman"
+      - given-names: "Kyle W."
+        family-names: "Karhohs"
+      - given-names: "Beth A."
+        family-names: "Cimini"
+      - given-names: "Jeanelle"
+        family-names: "Ackerman"
+      - given-names: "Marzieh"
+        family-names: "Haghighi"
+      - given-names: "CherKeng"
+        family-names: "Heng"
+      - given-names: "Tim"
+        family-names: "Becker"
+      - given-names: "Minh"
+        family-names: "Doan"
+      - given-names: "Claire"
+        family-names: "McQuin"
+      - given-names: "Mohammad"
+        family-names: "Rohban"
+      - given-names: "Shantanu"
+        family-names: "Singh"
+      - given-names: "Anne E."
+        family-names: "Carpenter"
+    journal: "Nature Methods"
+    year: 2019
+    volume: 16
+    issue: 12
+    start: 1247
+    end: 1253
+    doi: "10.1038/s41592-019-0612-7"
+    scope: "Describes BBBC038v1."
+  - type: data
+    title: >-
+      An annotated high-content fluorescence microscopy dataset with Hoechst
+      33342-stained nuclei and manually labelled outlines (Aitslab-bioimaging1)
+    authors:
+      - given-names: "Malou"
+        family-names: "Arvidsson"
+      - given-names: "Salma Kazemi"
+        family-names: "Rashed"
+      - given-names: "Sonja"
+        family-names: "Aits"
+    year: 2022
+    publisher:
+      name: "Zenodo"
+    doi: "10.5281/zenodo.6657260"
+    license: "CC-BY-4.0"
+    scope: "Frozen external test only."
+    notes: >-
+      This project used test_nuclei.zip: ten published test fields from five
+      CX7 plates.
+  - type: article
+    title: >-
+      An annotated high-content fluorescence microscopy dataset with Hoechst
+      33342-stained nuclei and manually labelled outlines
+    authors:
+      - given-names: "Malou"
+        family-names: "Arvidsson"
+      - given-names: "Salma Kazemi"
+        family-names: "Rashed"
+      - given-names: "Sonja"
+        family-names: "Aits"
+    journal: "Data in Brief"
+    year: 2023
+    volume: 46
+    start: 108769
+    doi: "10.1016/j.dib.2022.108769"
+    scope: "Describes Aitslab-bioimaging1."
+  - type: article
+    title: >-
+      An annotated fluorescence image dataset for training nuclear segmentation
+      methods
+    authors:
+      - given-names: "Florian"
+        family-names: "Kromp"
+      - given-names: "Eva"
+        family-names: "Bozsaky"
+      - given-names: "Fikret"
+        family-names: "Rifatbegovic"
+      - given-names: "Lukas"
+        family-names: "Fischer"
+      - given-names: "Magdalena"
+        family-names: "Ambros"
+      - given-names: "Maria"
+        family-names: "Berneder"
+      - given-names: "Tamara"
+        family-names: "Weiss"
+      - given-names: "Daria"
+        family-names: "Lazic"
+      - given-names: "Wolfgang"
+        family-names: "Dörr"
+      - given-names: "Allan"
+        family-names: "Hanbury"
+      - given-names: "Klaus"
+        family-names: "Beiske"
+      - given-names: "Peter F."
+        family-names: "Ambros"
+      - given-names: "Inge M."
+        family-names: "Ambros"
+      - given-names: "Sabine"
+        family-names: "Taschner-Mandl"
+    journal: "Scientific Data"
+    year: 2020
+    volume: 7
+    start: 262
+    doi: "10.1038/s41597-020-00608-w"
+    scope: "Frozen external test only: the 37 published test fields."
+    notes: >-
+      The images are in BioStudies study S-BSST265,
+      https://www.ebi.ac.uk/biostudies/studies/S-BSST265. The study page gives
+      no licence, so none is stated here.
+  - type: data
+    title: >-
+      HeLaCytoNuc: fluorescence microscopy dataset with segmentation masks for
+      cell nuclei and cytoplasm
+    authors:
+      - given-names: "Trina"
+        family-names: "De"
+      - given-names: "Adrian"
+        family-names: "Urbanski"
+      - given-names: "Subasini"
+        family-names: "Thangamani"
+      - given-names: "Maria"
+        family-names: "Wyrzykowska"
+      - given-names: "Artur"
+        family-names: "Yakimovich"
+    year: 2024
+    publisher:
+      name: "Rodare"
+    doi: "10.14278/rodare.3001"
+    license: "CC-BY-4.0"
+    scope: "Frozen external test only."
+    notes: >-
+      This project used HeLaCytoNuc_test.zip: 268 published test fields. The
+      nuclei are the blue channel of the RGB images.
+  - type: data
+    title: "test_small.zip"
+    authors:
+      - given-names: "chen"
+        family-names: "li"
+    year: 2022
+    publisher:
+      name: "figshare"
+    doi: "10.6084/m9.figshare.18515108.v1"
+    license: "CC-BY-4.0"
+    scope: "Frozen external focus test only."
+    notes: >-
+      Light-sheet autofocus test set used here: 30 image series of 51 planes at
+      2 micrometre steps. The figshare record lists CC BY 4.0, but the Dryad
+      parent record (10.5061/dryad.s7h44j1mb) lists CC0 1.0, and the project
+      manifest records CC0. The licence needs a human check.
+  - type: article
+    title: >-
+      Deep learning-based autofocus method enhances image quality in
+      light-sheet fluorescence microscopy
+    authors:
+      - given-names: "Chen"
+        family-names: "Li"
+      - given-names: "Adele"
+        family-names: "Moatti"
+      - given-names: "Xuying"
+        family-names: "Zhang"
+      - given-names: "H."
+        family-names: "Troy Ghashghaei"
+      - given-names: "Alon"
+        family-names: "Greenbaum"
+    journal: "Biomedical Optics Express"
+    year: 2021
+    volume: 12
+    issue: 8
+    start: 5214
+    doi: "10.1364/boe.427099"
+    scope: "Describes the light-sheet autofocus test set."
+  - type: software
+    title: "Kev"
+    authors:
+      - given-names: "Jared"
+        family-names: "Palmer"
+    repository-code: "https://github.com/jaredpalmer/kev"
+    version: "kev-1.0"
+    license: "Apache-2.0"
+    scope: >-
+      Original Kev pointer, and the start of the fine-tuned Kev comparisons.
+    notes: >-
+      The pinned adapter is jaredpalmer/kev-0.8b at revision
+      9a45d25eb2ab761841196625383fa1dff0e56c1e. The weights are not
+      redistributed here.
+  - type: generic
+    title: "Qwen3.5: Towards Native Multimodal Agents"
+    authors:
+      - name: "Qwen Team"
+    year: 2026
+    url: "https://qwen.ai/blog?id=qwen3.5"
+    license: "Apache-2.0"
+    scope: "Base language models."
+    notes: >-
+      Qwen3.5-0.8B-Base (revision dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68) is
+      the base of Kev-0.8B. Qwen3.5-9B is the base of Nimble. Weights are not
+      redistributed here.
+  - type: article
+    title: "Accurate predictions on small data with a tabular foundation model"
+    authors:
+      - given-names: "Noah"
+        family-names: "Hollmann"
+      - given-names: "Samuel"
+        family-names: "Müller"
+      - given-names: "Lennart"
+        family-names: "Purucker"
+      - given-names: "Arjun"
+        family-names: "Krishnakumar"
+      - given-names: "Max"
+        family-names: "Körfer"
+      - given-names: "Shi Bin"
+        family-names: "Hoo"
+      - given-names: "Robin Tibor"
+        family-names: "Schirrmeister"
+      - given-names: "Frank"
+        family-names: "Hutter"
+    journal: "Nature"
+    year: 2025
+    volume: 637
+    issue: 8045
+    start: 319
+    end: 326
+    doi: "10.1038/s41586-024-08328-6"
+    scope: "TabPFN, a comparison model."
+  - type: software
+    title: "TabPFN"
+    authors:
+      - name: "Prior Labs"
+    repository-code: "https://github.com/PriorLabs/TabPFN"
+    version: "2.1.3"
+    license: "Apache-2.0"
+    scope: "Comparison model."
+    notes: >-
+      The pinned v2 classifier weights (Prior-Labs/TabPFN-v2-clf, revision
+      275f19d2add9c2c0de38f9ebaded3856599fa2e7) use the Prior Labs License, not
+      Apache-2.0. Built with PriorLabs-TabPFN.
+  - type: article
+    title: >-
+      TabICL: A Tabular Foundation Model for In-Context Learning on Large Data
+    authors:
+      - given-names: "Jingang"
+        family-names: "Qu"
+      - given-names: "David"
+        family-names: "Holzmüller"
+      - given-names: "Gaël"
+        family-names: "Varoquaux"
+      - given-names: "Marine"
+        family-names: "Le Morvan"
+    journal: "arXiv"
+    year: 2025
+    status: "preprint"
+    doi: "10.48550/arXiv.2502.05564"
+    url: "https://arxiv.org/abs/2502.05564"
+    scope: "TabICL, a comparison model."
+  - type: article
+    title: >-
+      TabICLv2: A better, faster, scalable, and open tabular foundation model
+    authors:
+      - given-names: "Jingang"
+        family-names: "Qu"
+      - given-names: "David"
+        family-names: "Holzmüller"
+      - given-names: "Gaël"
+        family-names: "Varoquaux"
+      - given-names: "Marine"
+        family-names: "Le Morvan"
+    journal: "arXiv"
+    year: 2026
+    status: "preprint"
+    doi: "10.48550/arXiv.2602.11139"
+    url: "https://arxiv.org/abs/2602.11139"
+    scope: "TabICLv2, a comparison model."
+  - type: software
+    title: "TabICL"
+    authors:
+      - name: "Soda team at Inria"
+    repository-code: "https://github.com/soda-inria/tabicl"
+    commit: "5cbfd7911897f727e858bafab0ebc4eca513a97c"
+    license: "BSD-3-Clause"
+    scope: "Comparison model."
+    notes: >-
+      The pinned weights are jingang/TabICL at revision
+      4dcd344ece2c00be9e831fdd35bed57b5ad83e19 (BSD-3-Clause).
+  - type: article
+    title: "TabDPT: Scaling Tabular Foundation Models on Real Data"
+    authors:
+      - given-names: "Junwei"
+        family-names: "Ma"
+      - given-names: "Valentin"
+        family-names: "Thomas"
+      - given-names: "Rasa"
+        family-names: "Hosseinzadeh"
+      - given-names: "Alex"
+        family-names: "Labach"
+      - given-names: "Hamidreza"
+        family-names: "Kamkari"
+      - given-names: "Jesse C."
+        family-names: "Cresswell"
+      - given-names: "Keyvan"
+        family-names: "Golestan"
+      - given-names: "Guangwei"
+        family-names: "Yu"
+      - given-names: "Anthony L."
+        family-names: "Caterini"
+      - given-names: "Maksims"
+        family-names: "Volkovs"
+    journal: "arXiv"
+    year: 2024
+    status: "preprint"
+    doi: "10.48550/arXiv.2410.18164"
+    url: "https://arxiv.org/abs/2410.18164"
+    scope: "TabDPT, a comparison model."
+    notes: >-
+      The arXiv record gives the journal reference NeurIPS 2025 Proceedings.
+  - type: software
+    title: "TabDPT-inference"
+    authors:
+      - name: "Layer 6 AI"
+    repository-code: "https://github.com/layer6ai-labs/TabDPT-inference"
+    version: "1.3.2"
+    license: "Apache-2.0"
+    scope: "Comparison model."
+    notes: "The weights are Layer6/TabDPT (Apache-2.0)."
+  - type: article
+    title: >-
+      Better by Default: Strong Pre-Tuned MLPs and Boosted Trees on Tabular
+      Data
+    authors:
+      - given-names: "David"
+        family-names: "Holzmüller"
+      - given-names: "Léo"
+        family-names: "Grinsztajn"
+      - given-names: "Ingo"
+        family-names: "Steinwart"
+    journal: "arXiv"
+    year: 2024
+    status: "preprint"
+    doi: "10.48550/arXiv.2407.04491"
+    url: "https://arxiv.org/abs/2407.04491"
+    scope: "RealMLP, a comparison model."
+  - type: software
+    title: "pytabkit"
+    authors:
+      - given-names: "David"
+        family-names: "Holzmüller"
+    repository-code: "https://github.com/dholzmueller/pytabkit"
+    version: "1.8.0"
+    license: "Apache-2.0"
+    scope: "Comparison models."
+    notes: "Supplies the RealMLP and TabM classifiers used here."
+  - type: article
+    title: >-
+      TabM: Advancing Tabular Deep Learning with Parameter-Efficient Ensembling
+    authors:
+      - given-names: "Yury"
+        family-names: "Gorishniy"
+      - given-names: "Akim"
+        family-names: "Kotelnikov"
+      - given-names: "Artem"
+        family-names: "Babenko"
+    journal: "arXiv"
+    year: 2024
+    status: "preprint"
+    doi: "10.48550/arXiv.2410.24210"
+    url: "https://arxiv.org/abs/2410.24210"
+    scope: "TabM, a comparison model."
+  - type: software
+    title: "TabM"
+    authors:
+      - name: "Yandex Research"
+    repository-code: "https://github.com/yandex-research/tabm"
+    license: "Apache-2.0"
+    scope: "Reference code for TabM."
+    notes: "This project ran TabM through pytabkit, not this repository."
+  - type: article
+    title: >-
+      Mitra: Mixed Synthetic Priors for Enhancing Tabular Foundation Models
+    authors:
+      - given-names: "Xiyuan"
+        family-names: "Zhang"
+      - given-names: "Danielle C."
+        family-names: "Maddix"
+      - given-names: "Junming"
+        family-names: "Yin"
+      - given-names: "Nick"
+        family-names: "Erickson"
+      - given-names: "Abdul Fatir"
+        family-names: "Ansari"
+      - given-names: "Boran"
+        family-names: "Han"
+      - given-names: "Shuai"
+        family-names: "Zhang"
+      - given-names: "Leman"
+        family-names: "Akoglu"
+      - given-names: "Christos"
+        family-names: "Faloutsos"
+      - given-names: "Michael W."
+        family-names: "Mahoney"
+      - given-names: "Cuixiong"
+        family-names: "Hu"
+      - given-names: "Huzefa"
+        family-names: "Rangwala"
+      - given-names: "George"
+        family-names: "Karypis"
+      - given-names: "Bernie"
+        family-names: "Wang"
+    journal: "arXiv"
+    year: 2025
+    status: "preprint"
+    doi: "10.48550/arXiv.2510.21204"
+    url: "https://arxiv.org/abs/2510.21204"
+    scope: "Mitra, a comparison model."
+  - type: article
+    title: "Mitra-v2 Technical Report"
+    authors:
+      - given-names: "Yefan"
+        family-names: "Tao"
+      - given-names: "Xiyuan"
+        family-names: "Zhang"
+      - given-names: "Xinyi"
+        family-names: "Liu"
+      - given-names: "Boran"
+        family-names: "Han"
+      - given-names: "Danielle"
+        family-names: "Maddix"
+      - given-names: "Haoyang"
+        family-names: "Fang"
+      - given-names: "Zhen"
+        family-names: "Han"
+      - given-names: "Jiading"
+        family-names: "Gai"
+      - given-names: "Xuanqing"
+        family-names: "Liu"
+      - given-names: "Michael"
+        family-names: "Bohlke-Schneider"
+      - given-names: "Yuyang (Bernie)"
+        family-names: "Wang"
+      - given-names: "Gerald"
+        family-names: "Friedland"
+      - given-names: "Kevan"
+        family-names: "Mah"
+      - given-names: "Chris"
+        family-names: "Lee"
+      - given-names: "Chris"
+        family-names: "Kong"
+    journal: "arXiv"
+    year: 2026
+    status: "preprint"
+    doi: "10.48550/arXiv.2609.04540"
+    url: "https://arxiv.org/abs/2609.04540"
+    scope: "Mitra-v2, a comparison model."
+  - type: software
+    title: "Mitra-v2 classifier and mitra-finetune"
+    authors:
+      - name: "AutoGluon"
+    url: "https://huggingface.co/autogluon/mitra-finetune"
+    repository-code: "https://github.com/autogluon/autogluon"
+    license: "Apache-2.0"
+    scope: "Comparison model."
+    notes: >-
+      Checkpoint: autogluon/mitra-classifier-2. Fine-tuning code:
+      autogluon/mitra-finetune. The fine-tune here was capped at 900 seconds on
+      CPU, not the shipped GPU recipe.
+  - type: conference-paper
+    title: "LightGBM: A Highly Efficient Gradient Boosting Decision Tree"
+    authors:
+      - given-names: "Guolin"
+        family-names: "Ke"
+      - given-names: "Qi"
+        family-names: "Meng"
+      - given-names: "Thomas"
+        family-names: "Finley"
+      - given-names: "Taifeng"
+        family-names: "Wang"
+      - given-names: "Wei"
+        family-names: "Chen"
+      - given-names: "Weidong"
+        family-names: "Ma"
+      - given-names: "Qiwei"
+        family-names: "Ye"
+      - given-names: "Tie-Yan"
+        family-names: "Liu"
+    conference:
+      name: "Advances in Neural Information Processing Systems 30 (NIPS 2017)"
+    year: 2017
+    url: >-
+      https://proceedings.neurips.cc/paper_files/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html
+    scope: "LightGBM, a comparison model."
+  - type: software
+    title: "LightGBM"
+    authors:
+      - name: "LightGBM contributors"
+    repository-code: "https://github.com/lightgbm-org/LightGBM"
+    version: "4.6.0"
+    license: "MIT"
+    scope: "Comparison model."
+    notes: "The repository moved from microsoft/LightGBM."
+  - type: article
+    title: "CatBoost: unbiased boosting with categorical features"
+    authors:
+      - given-names: "Liudmila"
+        family-names: "Prokhorenkova"
+      - given-names: "Gleb"
+        family-names: "Gusev"
+      - given-names: "Aleksandr"
+        family-names: "Vorobev"
+      - given-names: "Anna Veronika"
+        family-names: "Dorogush"
+      - given-names: "Andrey"
+        family-names: "Gulin"
+    journal: "arXiv"
+    year: 2017
+    status: "preprint"
+    doi: "10.48550/arXiv.1706.09516"
+    url: "https://arxiv.org/abs/1706.09516"
+    scope: "CatBoost, a comparison model."
+  - type: software
+    title: "CatBoost"
+    authors:
+      - name: "CatBoost contributors"
+    repository-code: "https://github.com/catboost/catboost"
+    version: "1.2.10"
+    license: "Apache-2.0"
+    scope: "Comparison model."
+  - type: software
+    title: "Nimble"
+    authors:
+      - name: "Bespoke Labs"
+      - given-names: "Shreyas"
+        family-names: "Pimpalgaonkar"
+      - given-names: "Anirudha"
+        family-names: "Ramesh"
+      - given-names: "Pratik"
+        family-names: "Dalal"
+      - given-names: "Maheswaran"
+        family-names: "Sathiamoorthy"
+    repository-code: "https://github.com/bespokelabsai/nimble"
+    commit: "aee2bfbb924cc9083df0d6f08b25061fcdcfd30f"
+    scope: >-
+      Prompt compiler, serving code and training code used for the Nimble
+      comparisons.
+    notes: >-
+      The repository has no licence file at this commit. Authors are as given
+      in its own citation.
+  - type: generic
+    title: "Bespoke-Nimble-9B-v3"
+    authors:
+      - given-names: "Shreyas"
+        family-names: "Pimpalgaonkar"
+      - given-names: "Sid"
+        family-names: "Devic"
+      - given-names: "Mrinal"
+        family-names: "Kumar"
+      - given-names: "Pratik"
+        family-names: "Dalal"
+      - given-names: "Mahesh"
+        family-names: "Sathiamoorthy"
+    year: 2026
+    publisher:
+      name: "Bespoke Labs"
+    url: "https://huggingface.co/bespokelabs/Bespoke-Nimble-9B-v3"
+    version: "8e927b9b4afdbb14479fac10a7364d1a695be208"
+    license: "CC-BY-NC-4.0"
+    scope: >-
+      Shipped Nimble comparison, and the start of the fine-tuned Nimble
+      comparison.
+    notes: >-
+      The model card allows non-commercial use only. The fine-tuned adapter and
+      merged weights made here are derived from it and are not published.
+  - type: article
+    title: "SGLang: Efficient Execution of Structured Language Model Programs"
+    authors:
+      - given-names: "Lianmin"
+        family-names: "Zheng"
+      - given-names: "Liangsheng"
+        family-names: "Yin"
+      - given-names: "Zhiqiang"
+        family-names: "Xie"
+      - given-names: "Chuyue"
+        family-names: "Sun"
+      - given-names: "Jeff"
+        family-names: "Huang"
+      - given-names: "Cody Hao"
+        family-names: "Yu"
+      - given-names: "Shiyi"
+        family-names: "Cao"
+      - given-names: "Christos"
+        family-names: "Kozyrakis"
+      - given-names: "Ion"
+        family-names: "Stoica"
+      - given-names: "Joseph E."
+        family-names: "Gonzalez"
+      - given-names: "Clark"
+        family-names: "Barrett"
+      - given-names: "Ying"
+        family-names: "Sheng"
+    journal: "arXiv"
+    year: 2023
+    status: "preprint"
+    doi: "10.48550/arXiv.2312.07104"
+    url: "https://arxiv.org/abs/2312.07104"
+    scope: "SGLang served the Nimble models."
+    notes: "Code: https://github.com/sgl-project/sglang (Apache-2.0)."
+  - type: software
+    title: "cp-anywhere"
+    authors:
+      - given-names: "Dave"
+        family-names: "Bunten"
+        orcid: "https://orcid.org/0000-0001-6041-3665"
+      - given-names: "Jenna"
+        family-names: "Tomkinson"
+        orcid: "https://orcid.org/0000-0003-2676-5813"
+      - given-names: "Gregory"
+        family-names: "Way"
+        orcid: "https://orcid.org/0000-0002-0503-9348"
+    repository-code: "https://github.com/WayScience/cp-anywhere"
+    version: "0.0.7"
+    commit: "d6827ae0b750b4591258e15fbe00d341c2b45254"
+    license: "BSD-3-Clause"
+    scope: "Image quality features and the AutoSegment baseline."
+    notes: "Authors are as given in its own CITATION.cff."
