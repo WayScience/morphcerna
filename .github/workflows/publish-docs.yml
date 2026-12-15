@@ -38,9 +38,9 @@ jobs:
         if: >-
           github.event_name != 'pull_request' &&
           github.ref == 'refs/heads/main'
-        # actions/upload-pages-artifact v4.0.0
+        # actions/upload-pages-artifact v5.0.0
         uses: >-
-          actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+          actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: pages
 
@@ -63,5 +63,5 @@ jobs:
     steps:
       - name: Deploy Pages
         id: deploy
-        # actions/deploy-pages v4.0.5
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+        # actions/deploy-pages v5.0.1
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
