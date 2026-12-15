@@ -14,10 +14,12 @@ the local one.
 
 import argparse
 import hashlib
+import importlib
 import json
 import shutil
 import sys
 from pathlib import Path
+from types import ModuleType
 
 TASKS = ("image_qc", "algorithm_selection", "parameter_configuration")
 NIMBLE_BASE = "bespokelabs/Bespoke-Nimble-9B-v3"
@@ -116,6 +118,11 @@ Each `adapter_config.json` originally named a path on a private computer as its
 base model. We replaced that one field with `bespokelabs/Bespoke-Nimble-9B-v3`.
 The weights are unchanged and match the hash in `train.sha256`.
 """
+
+
+def _hub() -> ModuleType:
+    """Import huggingface_hub when a command needs it; the tests swap it out."""
+    return importlib.import_module("huggingface_hub")
 
 
 def sha256(path: Path) -> str:
@@ -361,7 +368,8 @@ def stage_update(source: Path, upload: Path, card: str, licenses: str) -> dict:
 
 def _remote_matches(repo: str, name: str, wanted: str) -> bool:
     """Whether the file on the hub has this SHA-256."""
-    from huggingface_hub import HfApi, hf_hub_download
+    hub = _hub()
+    HfApi, hf_hub_download = hub.HfApi, hub.hf_hub_download
 
     info = HfApi().model_info(repo, files_metadata=True)
     entry = next(s for s in info.siblings or [] if s.rfilename == name)
@@ -378,12 +386,10 @@ def update(folder: Path, repo: str) -> dict:
     `SHA256SUMS` is rewritten and every line of it is then checked against the
     hub.
     """
-    from huggingface_hub import (
-        CommitOperationAdd,
-        CommitOperationDelete,
-        HfApi,
-        hf_hub_download,
-    )
+    hub = _hub()
+    CommitOperationAdd = hub.CommitOperationAdd
+    CommitOperationDelete = hub.CommitOperationDelete
+    HfApi, hf_hub_download = hub.HfApi, hub.hf_hub_download
 
     api = HfApi()
     before = {s.rfilename for s in api.model_info(repo).siblings or []}
@@ -436,7 +442,7 @@ def update(folder: Path, repo: str) -> dict:
 
 def upload(folder: Path, repo: str) -> None:
     """Create the public repo, upload the folder, and prove every byte arrived."""
-    from huggingface_hub import HfApi
+    HfApi = _hub().HfApi
 
     api = HfApi()
     api.create_repo(repo, repo_type="model", private=False, exist_ok=True)
@@ -452,7 +458,7 @@ def upload(folder: Path, repo: str) -> None:
 
 def verify(folder: Path, repo: str) -> None:
     """The hub must hold exactly these files, with the same SHA-256 for each."""
-    from huggingface_hub import HfApi
+    HfApi = _hub().HfApi
 
     info = HfApi().model_info(repo, files_metadata=True)
     remote = {
@@ -470,7 +476,7 @@ def verify(folder: Path, repo: str) -> None:
         if lfs is not None:  # large files: the hub stores their SHA-256
             same = lfs.sha256 == sha256(path)
         else:  # small files: download and compare
-            from huggingface_hub import hf_hub_download
+            hf_hub_download = _hub().hf_hub_download
 
             same = sha256(
                 Path(hf_hub_download(repo, name, repo_type="model"))
