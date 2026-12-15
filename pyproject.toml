@@ -32,11 +32,11 @@ dependencies = [
 ]
 optional-dependencies.benchmark = [
   "catboost>=1.2.8,<2",
-  "lightgbm==4.7.0",
+  "lightgbm==4.7",
   "remotezip==0.12.6",
   "scikit-learn>=1.6,<1.7",
-  "tabpfn==10.2.0",
-  "torch==2.15.0",
+  "tabpfn==10.2",
+  "torch==2.15",
 ]
 scripts.morphcerna = "morphcerna.cli:trigger"
 
