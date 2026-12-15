@@ -46,6 +46,20 @@ figure p { margin: 7px 0 0; color: #c7d2e2; font-size: .83rem; }
 details { margin: 16px 0; }
 summary { cursor: pointer; font-weight: 650; padding: 8px 0; }
 footer { border-top: 1px solid #343e4c; padding-top: 16px; color: #bcc8d9; }
+.plot-controls { display: flex; flex-wrap: wrap; gap: .4rem; margin: 14px 0; align-items: center; }
+.plot-controls button { display: inline-flex; align-items: center; gap: .45rem; font: inherit; font-size: .88rem; color: #edf0f5; background: #1a2028; border: 1px solid #343e4c; border-radius: 999px; padding: .25rem .7rem; cursor: pointer; }
+.plot-controls button[aria-pressed=false] { color: #7d8aa0; text-decoration: line-through; }
+.plot-controls button[aria-pressed=false] .swatch { opacity: .25; }
+.plot-controls button:focus-visible { outline: 2px solid #9bceff; outline-offset: 2px; }
+.swatch { width: .8rem; height: .8rem; border-radius: 50%; background: var(--swatch); flex: 0 0 .8rem; }
+.plot-controls .action { border-radius: 6px; color: #9bceff; }
+.plots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0 24px; }
+.plots figure { padding: 9px 9px 4px; }
+.plots .plot-main { grid-column: 1 / -1; }
+.plot-box { width: 100%; height: 380px; }
+.plot-main .plot-box { height: 580px; }
+.plot-error { color: #ffb3b3; }
+@media (max-width: 850px) { .plots { grid-template-columns: minmax(0, 1fr); } .plot-main .plot-box, .plot-box { height: 420px; } }
 @media (max-width: 850px) { .image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { dl { display: block; } dd { margin-bottom: .8rem; } }
 </style>
@@ -53,77 +67,90 @@ footer { border-top: 1px solid #343e4c; padding-top: 16px; color: #bcc8d9; }
 <body><main>
 <header>
 <h1><a href="https://github.com/d33bs/morphcerna">morphcerna</a> results</h1>
-<p class="lede">This benchmark compares decisions about image focus, segmentation algorithms, and their configurations. The models use measurements from each image to make those decisions.</p>
-<p class="lede">The trained models are on Hugging Face: <a href="https://huggingface.co/d33bs/morphcerna">d33bs/morphcerna</a>. Each model below links to its own folder.</p>
-<nav aria-label="On this page"><a href="#models">Models</a><a href="#overall">Overall scores</a><a href="#scores">Task scores</a><a href="#fresh">Newer panels</a><a href="#safe">Safe files</a><a href="#examples">Segmentation examples</a><a href="#focus">Focus examples</a><a href="#details">More results</a></nav>
+<p class="lede">This page compares models that make three decisions about microscope images. The decisions are: is the image in focus, which segmentation algorithm to use, and which configuration to use. Segmentation means to draw an outline around each cell nucleus. Each model reads 11 measurements from an image, and then it makes its choice.</p>
+<p class="lede">The trained models are on Hugging Face: <a href="https://huggingface.co/d33bs/morphcerna">d33bs/morphcerna</a>. Each model in the model list links to its own folder.</p>
+<nav aria-label="On this page"><a href="#compare">3D plots</a><a href="#overall">Summary tables</a><a href="#models">Models</a><a href="#scores">Task scores</a><a href="#fresh">Newer panels</a><a href="#safe">Safe files</a><a href="#examples">Segmentation examples</a><a href="#focus">Focus examples</a><a href="#details">More results</a></nav>
 </header>
-<section id="models">
-<h2>Models and baselines</h2>
-<p>Each entry ends with links to the code, model page or paper that explains it.</p>
-$model_definitions
+<section id="compare">
+<h2>Compare the models</h2>
+<p>Each point is one model, and each model has its own color. A model is better when it is further right and lower down. Right means a higher score. Down means less storage or less memory. Storage and memory use log scales, so each step up is ten times more.</p>
+<p>The large plot shows the overall score. The overall score is the mean of three scores: focus, algorithm and configuration. The three small plots show one of those scores each.</p>
+<p>Drag a plot to turn it. All four plots turn together. Scroll to zoom. Point at a point to see its numbers. Select a model name to hide the model or to show it again.</p>
+<p>Round points use RAM (the main memory of the computer). Diamond points use GPU memory (the memory on a graphics card).</p>
+<div class="plot-controls" id="plot-legend" role="group" aria-label="Show or hide models"></div>
+<div class="plots" id="plots" data-plots="loading">
+<figure class="plot-main"><div class="plot-box" id="plot-overall" role="img" aria-label="3D plot of overall score, storage and peak memory for each model"></div><figcaption>Overall three-task score</figcaption></figure>
+<figure><div class="plot-box" id="plot-focus" role="img" aria-label="3D plot of focus score, storage and peak memory for each model"></div><figcaption>Focus</figcaption></figure>
+<figure><div class="plot-box" id="plot-algorithm" role="img" aria-label="3D plot of algorithm score, storage and peak memory for each model"></div><figcaption>Algorithm selection</figcaption></figure>
+<figure><div class="plot-box" id="plot-configuration" role="img" aria-label="3D plot of configuration score, storage and peak memory for each model"></div><figcaption>Parameter configuration</figcaption></figure>
+</div>
+<p>AutoSegment has no algorithm step and no configuration step. It appears in the overall plot and the focus plot only. Its overall score is the mean of two scores, not three. The tables below hold the same numbers as the plots.</p>
 </section>
 <section id="overall">
-<h2>Overall scores</h2>
-<p>Each task counts equally. The overall score averages the three columns on a 0–1 scale. Higher is better. Select a column header to change the order.</p>
-<p>Focus macro F1 gives both focus classes equal weight. Algorithm F1 scores the best mask the chosen algorithm can produce within the grid. Configuration F1 scores the model’s chosen configuration for each algorithm and averages the two. Both segmentation scores use instance F1, which measures agreement with individual nuclei annotations.</p>
-<p>This score summarizes separate pilot tests. It does not measure an end-to-end workflow. The independent test has no focus labels, so it has no three-task score.</p>
+<h2>Summary tables</h2>
+<p>All scores run from 0 to 1. Higher is better. Select a column header to change the order of the rows.</p>
+<h3 id="read-scores">How to read the scores</h3>
+<dl>
+<dt>Field</dt><dd>One microscope image. A plate is one batch of images.</dd>
+<dt>Focus macro F1</dt><dd>How well the model tells in-focus images from blurry images. It counts both groups equally.</dd>
+<dt>Algorithm F1</dt><dd>The quality of the best outlines that the chosen algorithm can make, over all of its configurations.</dd>
+<dt>Configuration F1</dt><dd>The quality of the outlines that come from the configuration the model chose. We average the two algorithms.</dd>
+<dt>Instance F1</dt><dd>How well the outlines agree with the outlines that people drew by hand around each nucleus. Both segmentation scores use it.</dd>
+<dt>Overall score</dt><dd>The mean of the focus, algorithm and configuration scores.</dd>
+<dt>Chain F1</dt><dd>The quality of the outlines when the model picks both the algorithm and the configuration.</dd>
+</dl>
+<p>The overall score comes from separate pilot tests. It does not test a full workflow. The independent test has no focus labels, so it has no overall score.</p>
 <h3 id="all-cohorts">All cohorts in one table</h3>
-<p>Each row is one model. Each column is one cohort. A cell that says n/a means the model has no such step. One that says not run was never run on that cohort. Point at either to read why. The three-task score is the pilot score below. The other columns are chain F1 (algorithm choice and configuration together) on each segmentation cohort, and focus macro F1 on the light-sheet z-sweep. Columns are not averaged, because the models were run on different cohorts.</p>
+<p>Each row is one model. Each column is one set of images (a cohort). A cell says "not run" when we did not run that model on that cohort. Point at a cell to read the reason.</p>
+<p>The first column is the pilot overall score. The next columns are chain F1 on each segmentation cohort. The light-sheet column is the focus score. We do not average the columns, because we ran the models on different cohorts.</p>
 $summary_table
 $footprint_note
 $gaps_note
 <h3 id="pilot-overall">Pilot: three-task score</h3>
 $overall_table
 $later_arms_note
-<p>Also included: the shipped CP Anywhere AutoSegment selector, scored on
-every panel with reference masks using the same instance-F1 metric. It
-makes one segmentation decision per image without any training.</p>
+<p>The table below also has CP Anywhere AutoSegment, the selector that ships with CP Anywhere. We scored it on every panel that has reference masks, with the same metric. It makes one segmentation choice per image, and it needs no training.</p>
 $autosegment_overall
+</section>
+<section id="models">
+<h2>Models and baselines</h2>
+<p>Each entry ends with links to the code, the model page or the paper that explains the model.</p>
+$model_definitions
 </section>
 <section id="scores">
 <h2>Three decision tasks: scores by model</h2>
-<p>The pilot used separate image sets for focus and segmentation. The independent test used $external_fields fields from $external_plates plates. It had no focus labels and did not include the validation-selected mix as a separate entry.</p>
+<p>The pilot used separate image sets for focus and for segmentation. The independent test used $external_fields fields from $external_plates plates. It had no focus labels. It did not list the validation-selected mix as its own entry.</p>
 <h3 id="task-focus">1. Focus quality</h3>
-<p>Is the image in focus? The pilot used $focus_fields planes from $focus_wells held-out wells. Macro F1 gives both classes equal weight. Recall shows how often each class was detected.</p>
+<p>Is the image in focus? The pilot used $focus_fields planes from $focus_wells held-out wells. Macro F1 counts both classes equally. Recall shows how often the model found each class.</p>
 $focus_table
 <h3 id="task-algorithm">2. Algorithm selection</h3>
-<p>Which of the two algorithms is better for this field? The pilot used $pilot_fields fields from $pilot_plates plates. Top-1 measures agreement with the test grid’s best choice. Algorithm regret is the F1 lost by picking an algorithm, even with its best configuration.</p>
+<p>Which of the two algorithms is better for this field? The pilot used $pilot_fields fields from $pilot_plates plates. Top-1 is how often the model picks the algorithm that the test grid ranks best. Algorithm regret is the F1 that the model loses when it picks the worse algorithm. We give each algorithm its best configuration for this measure.</p>
 $algorithm_tables
 <h3 id="task-configuration">3. Parameter configuration</h3>
-<p>Given an algorithm, which of its six settings should it use? We score both algorithms per field, regardless of which one the model chose. Conditional F1 measures the resulting masks. Configuration regret is the F1 lost relative to the best setting for that algorithm.</p>
+<p>Given an algorithm, which of its six configurations is best? We score both algorithms on every field, whichever algorithm the model chose. Conditional F1 is the quality of the resulting outlines. Configuration regret is the F1 that the model loses compared with the best configuration for that algorithm.</p>
 $configuration_tables
 <h3 id="task-chain">Combined segmentation result</h3>
-<p>Chain F1 combines algorithm selection and parameter configuration. It does not measure the effect of a focus filter. The 95% intervals resample whole plates.</p>
-<p>On the independent test, the fixed recipe scored $external_fixed, fine-tuned Kev scored $external_kev, and the original Kev pointer scored $external_pointer. Higher instance F1 means the masks match more of the annotated nuclei.</p>
+<p>Chain F1 combines the algorithm choice and the configuration choice. It does not measure the effect of a focus filter. The 95% intervals come from resampling whole plates.</p>
+<p>On the independent test, the fixed recipe scored $external_fixed, fine-tuned Kev scored $external_kev, and the original Kev pointer scored $external_pointer. A higher instance F1 means that the outlines match more of the nuclei that people annotated.</p>
 $pilot_chain
 $external_chain
 </section>
 <section id="fresh">
 <h2>Newer independent panels</h2>
-<p>After the pilot, four more published image sets were scored with frozen
-models. No model was refit or tuned on them. Each panel is one acquisition
-group on its own, so the 95% plate interval is left out; the delta is the
-mean per-field F1 difference from the fixed recipe, and the last column
-counts fields better / equal / worse.</p>
-<p>Segmentation panels. Kromp used $kromp_fields publisher test fields, BBBC038 used $bbbc038_fields training images with hand-drawn masks, and HeLaCytoNuc used $helacytonuc_fields manually annotated held-out fields with published splits.</p>
+<p>After the pilot, we scored four more published image sets. We froze the models first. We did not refit or tune any model on these sets.</p>
+<p>Each panel is one acquisition group, so the tables have no 95% plate interval. The delta is the mean per-field F1 difference from the fixed recipe. The last column counts the fields where the model is better, equal and worse.</p>
+<p>Kromp used $kromp_fields test fields from the publisher. BBBC038 used $bbbc038_fields training images with masks that people drew by hand. HeLaCytoNuc used $helacytonuc_fields held-out fields that people annotated by hand, with published splits.</p>
 $kromp_chain
 $bbbc038_chain
 $helacytonuc_chain
 $nimble_note
 <h3 id="autosegment">Current AutoSegment baseline</h3>
-<p>The shipped CP Anywhere AutoSegment selector runs with no training and no
-reference annotations: it scores candidate settings by object count and
-confluence balance. Its image-quality gate had no calibrated thresholds for
-these panels, so it kept every image; coverage is reported in the table.</p>
+<p>The CP Anywhere AutoSegment selector needs no training and no reference annotations. It scores candidate configurations by object count and by confluence balance (how much of the image the objects cover). Its image-quality gate had no calibrated thresholds for these panels, so it kept every image. The table shows the coverage.</p>
 $autosegment_table
-<p>AutoSegment stays well behind the frozen decision models on every panel
-scored with reference masks.</p>
+<p>AutoSegment stays well behind the frozen decision models on every panel that has reference masks.</p>
 <h3 id="focus-z-sweep">Focus on a new modality</h3>
-<p>The light-sheet z-sweep uses published defocus offsets, not human focus
-labels: 1,530 planes across 30 image series, from -50 to +50 micrometers.
-Binary labels were fixed in advance: in focus when the plane is within
-2 micrometers of the published 0 µm offset. The argmax error is how far a
-model's most-confident plane sits from the published focus in each series.</p>
+<p>The light-sheet z-sweep uses published defocus offsets, not focus labels from people. It has 1,530 planes in 30 image series, from -50 to +50 micrometers.</p>
+<p>We fixed the binary labels in advance. A plane is in focus when it is within 2 micrometers of the published 0 µm offset. The argmax error is the distance between the plane that the model likes most and the published focus plane, in each series.</p>
 $lsfm_focus_table
 </section>
 <section id="safe">
@@ -134,8 +161,8 @@ $safe_rescore_table
 </section>
 <section id="examples">
 <h2>Segmentation: compare the same field</h2>
-<p>Each model has its own outline color. Compare the same region across the panels. If two models chose the same algorithm and configuration, their outline shapes match even though the colors differ.</p>
-<p>Each test set shows its largest Kev drop and the middle field ranked by Kev’s difference from fixed. These examples explain the results. They do not estimate average performance.</p>
+<p>Each model has its own outline color. Compare the same region across the panels. If two models chose the same algorithm and configuration, their outlines have the same shape, even when the colors differ.</p>
+<p>Each test set shows the field where Kev lost the most. It also shows the middle field, when we rank the fields by how much Kev differs from the fixed recipe. These examples help to explain the results. They do not estimate the average performance.</p>
 $pilot_examples
 $external_examples
 </section>
@@ -146,8 +173,8 @@ $focus_examples
 
 <section id="details">
 <h2>More results</h2>
-<p>The trained Kev checkpoint contains three task heads and changes to $adapter_tensors adapter tensors. A fresh load reproduced all three prediction arrays. Fine-tuned Kev and the frozen-backbone control tied on every pilot segmentation field.</p>
-<p>TabICLv2 validation selected fitted weights for focus and algorithm. It retained the original weights for configuration. Fine-tuning did not change the top choices on the pilot. Independent focus validation remains open.</p>
+<p>The trained Kev checkpoint has three task heads. It changes $adapter_tensors adapter tensors. We loaded it again in a fresh process, and it gave all three prediction arrays again. Fine-tuned Kev and the frozen-backbone control gave the same result on every pilot segmentation field.</p>
+<p>On validation data, the fitted TabICLv2 weights won for focus and for algorithm. The original weights won for configuration, so we kept them. Fine-tuning did not change the top choices on the pilot. We have not yet validated focus on independent data.</p>
 $detail_tables
 </section>
 <footer>
@@ -156,6 +183,11 @@ $detail_tables
 <p>Image sources: <a href="https://bbbc.broadinstitute.org/BBBC006">BBBC006v1</a>, <a href="https://bbbc.broadinstitute.org/BBBC039">BBBC039v1</a>, <a href="https://bbbc.broadinstitute.org/BBBC038">BBBC038v1</a> (Broad Bioimage Benchmark Collection, CC0). <a href="https://doi.org/10.5281/zenodo.6657260">Aitslab-bioimaging1</a> (Malou Arvidsson, Salma Kazemi Rashed and Sonja Aits, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; <a href="https://doi.org/10.1016/j.dib.2022.108769">data paper</a>). Kromp et al. test fields via <a href="https://www.ebi.ac.uk/biostudies/studies/S-BSST265">BioStudies S-BSST265</a> (CC0; <a href="https://doi.org/10.1038/s41597-020-00608-w">data paper</a>). HeLaCytoNuc via <a href="https://rodare.hzdr.de/record/3001">RODARE</a> (CC BY 4.0). Light-sheet z-sweep: <a href="https://doi.org/10.6084/m9.figshare.18515108.v1">figshare test_small.zip</a> (Li, Chen et al., <a href="https://doi.org/10.1364/boe.427099">Biomedical Optics Express 2021</a>, CC0 via <a href="https://doi.org/10.5061/dryad.s7h44j1mb">Dryad</a>). The previews are cropped or resized and adjusted for brightness. Model outlines are reconstructions, not new annotations.</p>
 </footer>
 </main>
+<script type="application/json" id="plot-data">$plot_data</script>
+<script>$plotly_js</script>
+<script>
+$plot_script
+</script>
 <script>
 for (const table of document.querySelectorAll('#overall table, #scores table')) {
   const body = table.tBodies[0];

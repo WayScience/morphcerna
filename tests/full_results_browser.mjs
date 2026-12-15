@@ -65,9 +65,74 @@ for (const engine of [chromium, firefox]) {
     assert.equal(await page.locator('#safe table').count(), 2);
     assert.match(await page.locator('#safe').innerText(), /never imported/);
     assert.equal(await page.locator('#safe a[href$="d33bs/morphcerna"]').count(), 1);
-    assert.deepEqual(data.scripts, ['']);
+    // Every script is inline: the data, the plot library, the plot code and the table sorting.
+    assert.equal(data.scripts.length, 4);
+    assert.ok(data.scripts.every(src => src === ''));
+    // The 3D plots: drawn, one point per model, and the same numbers as the summary table.
+    await page.waitForFunction(() => document.getElementById('plots').dataset.plots !== 'loading', null, {timeout: 60000});
+    const plots = await page.evaluate(() => {
+      const div = task => document.getElementById('plot-' + task);
+      return {
+        state: document.getElementById('plots').dataset.plots,
+        counts: ['overall', 'focus', 'algorithm', 'configuration'].map(task => div(task).data.length),
+        canvases: document.querySelectorAll('#plots canvas').length,
+        axes: ['overall', 'focus', 'algorithm', 'configuration'].map(task => {
+          const scene = div(task).layout.scene;
+          return [scene.yaxis.type, scene.zaxis.type];
+        }),
+        colors: div('overall').data.map(trace => trace.marker.color),
+        points: div('overall').data.map(trace => [trace.name, trace.x[0], trace.y[0], trace.z[0], trace.text[0]]),
+        autoPlots: ['overall', 'focus', 'algorithm', 'configuration'].map(task =>
+          div(task).data.some(trace => trace.name === 'CP Anywhere AutoSegment')),
+      };
+    });
+    assert.equal(plots.state, 'ready');
+    assert.deepEqual(plots.counts, [19, 19, 18, 18]);
+    assert.ok(plots.canvases >= 4);
+    assert.ok(plots.axes.every(([y, z]) => y === 'log' && z === 'log'));
+    assert.equal(new Set(plots.colors).size, plots.colors.length);
+    assert.deepEqual(plots.autoPlots, [true, true, false, false]);
+    const table = page.locator('#overall table', {hasText: 'All cohorts in one table'});
+    const cost = await table.locator('tbody tr').evaluateAll(rows => Object.fromEntries(rows.map(row => [
+      row.cells[0].textContent, [row.cells[1].dataset.value ?? row.cells[1].textContent, row.cells[row.cells.length - 2].dataset.value, row.cells[row.cells.length - 1].dataset.value]])));
+    for (const [name, score, storage, memory, text] of plots.points) {
+      const [tableScore, tableStorage, tableMemory] = cost[name];
+      assert.equal(storage, Number(tableStorage), name);
+      assert.equal(memory, Number(tableMemory), name);
+      assert.ok(Math.abs(score - Number(tableScore)) < 0.0005, `${name}: ${score} vs ${tableScore}`);
+      assert.match(text, /Storage: .*<br>Peak memory: /);
+    }
+    // Hiding a model in the legend hides it in all four plots; Show all brings it back.
+    const hide = page.locator('#plot-legend button', {hasText: 'Fixed recipe'});
+    await hide.click();
+    assert.equal(await hide.getAttribute('aria-pressed'), 'false');
+    const visibility = () => page.evaluate(() => ['overall', 'focus', 'algorithm', 'configuration'].map(task =>
+      document.getElementById('plot-' + task).data.find(trace => trace.name === 'Fixed recipe').visible));
+    assert.deepEqual(await visibility(), Array(4).fill('legendonly'));
+    await page.locator('#plot-legend button', {hasText: 'Show all'}).click();
+    assert.deepEqual(await visibility(), Array(4).fill(true));
+    assert.equal(await hide.getAttribute('aria-pressed'), 'true');
+    // Turning one plot turns the others in the same direction.
+    const eyes = () => page.evaluate(() => ['overall', 'focus', 'algorithm', 'configuration'].map(task =>
+      document.getElementById('plot-' + task)._fullLayout.scene.camera.eye));
+    await page.evaluate(() => Plotly.relayout(document.getElementById('plot-overall'), {'scene.camera': {eye: {x: -2, y: 1, z: 0.5}}}));
+    await page.waitForTimeout(800);
+    const turned = await eyes();
+    const direction = eye => { const size = Math.hypot(eye.x, eye.y, eye.z); return [eye.x / size, eye.y / size, eye.z / size]; };
+    for (const eye of turned.slice(1)) {
+      direction(eye).forEach((part, at) => assert.ok(Math.abs(part - direction(turned[0])[at]) < 1e-6));
+    }
+    await page.locator('#plot-legend button', {hasText: 'Reset view'}).click();
+    await page.waitForTimeout(800);
+    const reset = await eyes();
+    assert.ok(reset[0].x > 0 && reset[0].y < 0);
     assert.ok(data.offline && data.aligned);
-    assert.equal(await page.locator('main > section').first().getAttribute('id'), 'models');
+    // The plots come first, then the tables, then the model list.
+    const order = await page.locator('main > section').evaluateAll(sections => sections.map(section => section.id));
+    assert.deepEqual(order.slice(0, 3), ['compare', 'overall', 'models']);
+    const above = await page.evaluate(() => document.getElementById('plots').getBoundingClientRect().top
+      < document.querySelector('#overall table').getBoundingClientRect().top);
+    assert.ok(above);
     const definitions = await page.locator('#models dt').allTextContents();
     const leaderboard = page.locator('#overall table', {hasText: 'Pilot: one score across all three tasks'});
     const names = leaderboard.locator('tbody th');
@@ -171,7 +236,10 @@ for (const engine of [chromium, firefox]) {
       await page.locator('.example').first().locator(':scope > .image-grid').screenshot({path: preview});
     }
     await page.setViewportSize({width: 390, height: 844});
+    // The plots resize themselves a moment after the window does.
+    await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth, null, {timeout: 10000});
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('.plot-box')].every(box => box.getBoundingClientRect().width <= innerWidth)));
     const panel = page.locator('.example').first().locator('figure img').first();
     await panel.scrollIntoViewIfNeeded();
     await panel.hover();

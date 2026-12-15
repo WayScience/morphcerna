@@ -2,8 +2,10 @@
 
 import base64
 import gzip
+import hashlib
 import io
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -25,6 +27,8 @@ from experiments.full_results import (
     PILOT_ARM_FILES,
     PILOT_ARMS,
     PILOT_FOCUS_FILES,
+    PLOT_COLORS,
+    PLOT_TASKS,
     SAFE_EXPORT,
     SAFE_FAMILIES,
     SAFE_PEAKS,
@@ -44,6 +48,8 @@ from experiments.full_results import (
     _overall_table,
     _pilot_arms,
     _pilot_components,
+    _plot_data,
+    _plot_json,
     _rebuild_mask,
     _safe_note,
     _safe_rescore_table,
@@ -153,20 +159,20 @@ def test_nimble_note_reads_its_numbers_from_the_data() -> None:
     note = _nimble_note(_panels(), _training(), _answers(), "It said X.")
     assert "Correction." in note
     assert "56 pilot training wells" in note
-    assert "validation accuracy 100.0%" in note
+    assert "The validation accuracy was 100.0%" in note
     assert "It said X." in note
-    assert "equal the first runs' scores" not in note  # not claimed unless checked
+    assert "equal the first scores" not in note  # not claimed unless checked
     changed = _nimble_note(_panels(), _training(), _answers(), "", unchanged=False)
-    assert "differ from the first runs" in changed
+    assert "differ from the first scores" in changed
     same = _nimble_note(_panels(), _training(), _answers(), "", unchanged=True)
-    assert "equal the first runs' scores to every digit" in same
-    assert "50.0% of HeLaCytoNuc fields with the four-choice" in note
+    assert "equal the first scores to every digit" in same
+    assert "50.0% of HeLaCytoNuc fields. With the two" in note
     assert "25.0% of HeLaCytoNuc, 25.0% of Kromp, 25.0% of BBBC038" in note
     assert "90.0%, 90.0%, 90.0%" in note
     assert "answered watershed on all 30 fields" in note
     assert "on 120 pilot training fields" in note
     assert "exactly the same as the fixed recipe on all 30 fields" in note
-    assert "It answered components on every one of those fields." in note
+    assert "answered components on every one of those fields." in note
     assert "learned the common answer" in note
 
 
@@ -668,7 +674,7 @@ def test_the_pickle_free_table_compares_each_model_with_its_pickle(
     assert "0 of 20" in realmlp  # five rows, four panels
     assert "4 of 4" in realmlp  # every panel score identical
     note = _safe_note(runs)
-    assert "no choice changed" in note
+    assert "No choice changed" in note
     assert "never imported" in note
     rescored = _safe_rescore_table(runs)
     assert rescored.count("<tr>") == len(SAFE_FAMILIES) * len(SAFE_PANELS) + 1
@@ -689,3 +695,116 @@ def test_files_that_do_not_reproduce_the_pickles_stop_the_build(
     _write_safe(runs, **changes)
     with pytest.raises(ValueError, match=message):
         _safe_note(runs)
+
+
+def _plot_inputs() -> tuple[dict, dict, dict, dict]:
+    pilot = {
+        "fixed": _pilot_score(0.4, 0.5),
+        "lightgbm": _pilot_score(0.6, 0.5),
+        "nimbleft": _pilot_score(0.5, 0.5),
+        "kev3": _pilot_score(0.3, 0.5),
+    }
+    three_task = {
+        "fixed": 0.7,
+        "lightgbm": 0.75,
+        "nimbleft": 0.72,
+        "autosegment": Caveat(0.664, "Two parts, not three."),
+        # kev3 is scored but was never measured for size, so it is left out
+        "kev3": 0.6,
+    }
+    sizes = {
+        "fixed": {"storage": 6_000, "memory": (156_000_000, "RAM")},
+        "lightgbm": {"storage": 150_000, "memory": (228_000_000, "RAM")},
+        "nimbleft": {"storage": 18_800_000_000, "memory": (16_700_000_000, "GPU")},
+        "autosegment": {"storage": 58_000_000, "memory": (568_000_000, "RAM")},
+    }
+    gate = {"autosegment": {"overall": {"macro_f1": 0.54}}}
+    return pilot, three_task, sizes, gate
+
+
+def test_plot_points_carry_each_models_scores_and_cost() -> None:
+    data = _plot_data(*_plot_inputs())
+    points = {model["key"]: model for model in data["models"]}
+    assert set(points) == {"fixed", "lightgbm", "nimbleft", "autosegment"}
+    assert [task for task, _ in data["tasks"]] == [task for task, _ in PLOT_TASKS]
+    lightgbm = points["lightgbm"]
+    assert lightgbm["scores"]["overall"] == 0.75  # noqa: PLR2004
+    assert lightgbm["scores"]["focus"] == 0.6  # noqa: PLR2004
+    assert lightgbm["scores"]["algorithm"] == pytest.approx(0.8)
+    assert lightgbm["storage"] == 150_000  # noqa: PLR2004
+    assert lightgbm["memory_text"] == "228 MB RAM"
+    assert lightgbm["gpu"] is False
+
+
+def test_gpu_models_are_marked_and_log_axes_get_only_positive_numbers() -> None:
+    points = _plot_data(*_plot_inputs())["models"]
+    assert [m["key"] for m in points if m["gpu"]] == ["nimbleft"]
+    assert all(m["storage"] > 0 and m["memory"] > 0 for m in points)
+    pilot, three_task, sizes, gate = _plot_inputs()
+    sizes["fixed"]["storage"] = 0
+    with pytest.raises(ValueError, match="no measured size"):
+        _plot_data(pilot, three_task, sizes, gate)
+
+
+def test_autosegment_is_in_the_focus_and_overall_plots_with_its_warning() -> None:
+    autosegment = next(
+        m for m in _plot_data(*_plot_inputs())["models"] if m["key"] == "autosegment"
+    )
+    assert autosegment["scores"] == {
+        "overall": 0.664,
+        "focus": 0.54,
+        "algorithm": None,
+        "configuration": None,
+    }
+    assert autosegment["note"] == "Two parts, not three."
+
+
+def test_every_model_gets_its_own_far_apart_colour() -> None:
+    assert len(set(PLOT_COLORS)) == len(PLOT_COLORS) == 20  # noqa: PLR2004
+    assert all(re.fullmatch(r"#[0-9a-f]{6}", color) for color in PLOT_COLORS)
+    colors = [m["color"] for m in _plot_data(*_plot_inputs())["models"]]
+    assert len(set(colors)) == len(colors)
+    # Every model the report can plot fits in the palette.
+    assert len([key for key in MODELS if key != "nimble"]) <= len(PLOT_COLORS)
+
+
+def test_more_models_than_colours_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("experiments.full_results.PLOT_COLORS", ("#111111", "#222222"))
+    with pytest.raises(ValueError, match="more models than plot colours"):
+        _plot_data(*_plot_inputs())
+
+
+def test_plot_json_cannot_close_its_script_element() -> None:
+    text = _plot_json({"label": "</script><b>&"})
+    assert "<" not in text and ">" not in text and "&" not in text
+    assert json.loads(text) == {"label": "</script><b>&"}
+
+
+def test_the_vendored_plot_library_is_the_pinned_release() -> None:
+    from experiments.build_site import PLOTLY
+
+    assert (
+        hashlib.sha256(PLOTLY.read_bytes()).hexdigest()
+        == "ca730fb506d63d69b6fa20dbe0188969ac526a8f5cee25891bcd4c1b505cc2b7"
+    )
+    head = PLOTLY.read_text(encoding="utf-8")[:200]
+    assert "plotly.js (gl3d - minified) v4.3.1" in head
+    assert "Licensed under the MIT license" in head
+    assert "</script" not in PLOTLY.read_text(encoding="utf-8")
+
+
+def test_the_site_inlines_the_plot_library_and_script_without_substituting_them(
+    tmp_path: Path,
+) -> None:
+    template = tmp_path / "report.html"
+    template.write_text("<script>$plotly_js</script><script>$plot_script</script>")
+    snapshot = tmp_path / "report.json.gz"
+    snapshot.write_bytes(gzip.compress(b"{}"))
+    output = tmp_path / "pages"
+    build_site(output, snapshot=snapshot, template=template)
+    html = (output / "index.html").read_text()
+    assert "window.Plotly = Plotly" in html  # the library
+    assert "plotly_relayout" in html  # the plot script
+    assert "$plotly_js" not in html

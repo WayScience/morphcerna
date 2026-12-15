@@ -40,27 +40,29 @@ MODELS = {
     "composed": ("Validation-selected mix", "#e8ecf6"),
 }
 MODEL_DESCRIPTIONS = {
-    "fixed": "Uses a focus threshold learned on training images. Uses the same "
-    "segmentation recipe for every image.",
-    "kev3": "Starts from pretrained Kev, which uses a Qwen language model. "
-    "It updates part of the shared model and fits a separate predictor for each task.",
-    "heads-only": "Fits the same three task predictors as fine-tuned Kev, "
-    "but leaves the shared model unchanged.",
-    "kev-pointer": "Uses the original Kev model to pick from the allowed choices. "
-    "It receives no extra training on microscopy data.",
+    "fixed": "Uses a focus threshold that it learned from training images. "
+    "Uses the same segmentation recipe for every image.",
+    "kev3": "Starts from the pretrained Kev model, which uses a Qwen language "
+    "model. We update part of the shared model. We also fit a separate "
+    "predictor for each task.",
+    "heads-only": "Fits the same three task predictors as fine-tuned Kev. "
+    "It leaves the shared model unchanged.",
+    "kev-pointer": "Uses the original Kev model to pick from the allowed "
+    "choices. It gets no extra training on microscope images.",
     "lightgbm": "Fits a separate set of decision trees for each task. Each tree "
-    "builds on the predictions of the earlier trees.",
+    "builds on the trees before it.",
     "catboost": "Also fits a separate set of decision trees for each task. "
-    "It builds and combines the trees differently from LightGBM.",
-    "tabpfn": "Uses a pretrained model for tables. It predicts from labeled "
-    "training rows without changing the model weights.",
-    "tabicl-pretrained": "Uses a different pretrained model for tables. Like "
-    "TabPFN, it uses labeled training rows without changing the model weights.",
-    "tabicl-validation-selected": "Starts from pretrained TabICLv2. Validation "
-    "selected updated weights for focus and algorithm, but kept the original "
-    "weights for configuration.",
-    "composed": "Uses one method per task, based on validation scores: LightGBM "
-    "for focus, the fixed rule for algorithm, and CatBoost for configuration.",
+    "It builds and combines the trees in a different way from LightGBM.",
+    "tabpfn": "A pretrained model for tables. It predicts from labeled training "
+    "rows. It does not change its weights.",
+    "tabicl-pretrained": "A different pretrained model for tables. Like TabPFN, "
+    "it reads labeled training rows and does not change its weights.",
+    "tabicl-validation-selected": "Starts from the pretrained TabICLv2. On "
+    "validation data, updated weights won for focus and for algorithm. The "
+    "original weights won for configuration, so we kept them.",
+    "composed": "Uses one method per task, chosen by validation scores. It uses "
+    "LightGBM for focus, the fixed rule for algorithm and CatBoost for "
+    "configuration.",
 }
 MODELS.update(
     {
@@ -78,62 +80,70 @@ MODELS.update(
 )
 MODEL_DESCRIPTIONS.update(
     {
-        "residual": "Adds a small fitted adjustment to the original Kev pointer's "
-        "segmentation scores. The adjustment was trained on pilot fields only and "
-        "then frozen.",
-        "tabular-linear": "The matched comparison without Kev: the same correction "
-        "trained on the same pilot fields, but with measurements instead of Kev "
-        "scores as the additional input.",
-        "autosegment": "The shipped CP Anywhere selector: no training, no reference "
-        "annotations. It scores candidate settings by object count and confluence "
-        "balance and picks one classical configuration for every image. Its "
-        "image-quality gate had no calibrated thresholds for these panels, so it "
-        "kept every field (coverage 100%). It has no focus rule of its own. Its "
-        "focus score here is a one-number gate on the FocusScore measurement, "
-        "fitted on the pilot training wells; it is the same rule as the fixed "
-        "recipe's focus step.",
-        "tabdpt": "Tabular foundation model pretrained on real tabular data "
-        "(in-context, retrieval-based; Apache-2.0 weights). Fitted on the pilot "
-        "train rows only with the same 11 measurement features, then frozen. "
-        "NaNs impute with train medians. "
-        "Saved as safetensors plus JSON, not a pickle.",
-        "realmlp": "RealMLP with tuned defaults from pytabkit (Apache-2.0): a "
-        "neural network baseline trained on the pilot train rows only, then "
-        "frozen. NaNs impute with train medians. "
-        "Saved as safetensors plus JSON, not a pickle.",
-        "tabm": "TabM (library defaults, pytabkit, Apache-2.0): a parameter-"
-        "efficient neural-network ensemble trained on the pilot train rows only, "
-        "then frozen. NaNs impute with train medians. "
-        "Saved as safetensors plus JSON, not a pickle.",
-        "mitra": "Mitra-v2 (77M tabular foundation model, apache-2.0): an "
-        "in-context model fine-tuned on the pilot train rows with the shipped "
-        "recipe, capped at 900 s per task on CPU (a disclosed deviation from the "
-        "GPU recipe), then frozen. NaNs impute with train medians.",
+        "residual": "Adds a small fitted adjustment to the segmentation scores "
+        "of the original Kev pointer. We trained the adjustment on pilot fields "
+        "only. Then we froze it.",
+        "tabular-linear": "The matched comparison without Kev. It uses the same "
+        "correction, trained on the same pilot fields. Its extra input is the "
+        "measurements, not the Kev scores.",
+        "autosegment": "The selector that ships with CP Anywhere. It needs no "
+        "training and no reference annotations. It scores candidate "
+        "configurations by object count and by confluence balance (how much of "
+        "the image the objects cover). Then it picks one classical "
+        "configuration for every image. Its image-quality gate had no "
+        "calibrated thresholds for these panels, so it kept every field "
+        "(coverage 100%). It has no focus rule of its own. Its focus score here "
+        "comes from a one-number gate on the FocusScore measurement. We fitted "
+        "the gate on the pilot training wells. It is the same rule as the focus "
+        "step of the fixed recipe.",
+        "tabdpt": "A pretrained model for tables, trained on real tabular data "
+        "(Apache-2.0 weights). It reads the training rows when it predicts, and "
+        "it looks up the most similar rows. We fitted it on the pilot training "
+        "rows only, with the same 11 measurements. Then we froze it. A missing "
+        "value (NaN) becomes the median of the training rows. We save it as "
+        "safetensors plus JSON, not as a pickle.",
+        "realmlp": "RealMLP with tuned defaults from pytabkit (Apache-2.0). It "
+        "is a neural network. We trained it on the pilot training rows only, "
+        "then froze it. A missing value (NaN) becomes the median of the "
+        "training rows. We save it as safetensors plus JSON, not as a pickle.",
+        "tabm": "TabM with the library defaults (pytabkit, Apache-2.0). It is an "
+        "ensemble of neural networks that share most of their weights. We "
+        "trained it on the pilot training rows only, then froze it. A missing "
+        "value (NaN) becomes the median of the training rows. We save it as "
+        "safetensors plus JSON, not as a pickle.",
+        "mitra": "Mitra-v2 (a tabular foundation model with 77 million "
+        "parameters, Apache-2.0). It reads the training rows when it predicts. "
+        "We fine-tuned it on the pilot training rows with the shipped recipe. "
+        "We capped the run at 900 s per task on CPU. This differs from the GPU "
+        "recipe. Then we froze it. A missing value (NaN) becomes the median of "
+        "the training rows.",
         "nimble": "The shipped Bespoke Nimble 9B v3 model (Qwen3.5-9B plus a "
-        "published LoRA adapter), served on one B300 GPU with no training on this "
-        "project's data and no worked examples. It reads the 11 frozen measurements "
-        "as text and picks the segmentation algorithm; the prompt offered four "
-        "choices (two algorithms, each with a default and a tight variant that this "
-        "project does not have), summed per algorithm. Parameters come from the "
-        "fixed recipe. Measured on HeLaCytoNuc only, in a run that named three "
-        "measurements wrongly (see the Nimble note) and whose exact prompt was not "
-        "saved, so it was not repeated. The server used the shipped "
-        "attention backend but was launched with flashinfer autotuning and CUDA "
-        "graphs turned off so that it would start on this cluster.",
-        "nimble2choice": "The same Nimble model and measurements as above, with "
-        "the prompt rewritten to offer only this project's two algorithms "
-        "(components, watershed). Parameters come from the fixed recipe. It is also "
-        "asked whether each field is in focus or out of focus, from the same "
-        "measurements. Measured on every segmentation cohort and on both focus "
-        "sets, with the same server launch settings. Every measurement is named "
-        "in its matrix column's order.",
-        "nimbleft": "The same Nimble model after fitting two new adapters on this "
-        "project's pilot, one for the algorithm choice and one for the focus "
-        "question, then frozen. The learning rate "
-        "and epoch were chosen on pilot validation fields; the pilot test fields "
-        "and the three panels were not used to fit or choose. It uses the "
-        "two-choice prompt and the same server launch settings, and takes its "
-        "parameters from the fixed recipe.",
+        "published LoRA adapter). We ran it on one B300 GPU. We did not train "
+        "it on the data of this project, and we gave it no worked examples. It reads "
+        "the 11 frozen measurements as text and picks the segmentation "
+        "algorithm. The prompt offered four choices: two algorithms, each with "
+        "a default variant and a tight variant. This project does not have the "
+        "variants, so we summed the choices for each algorithm. The "
+        "configuration comes from the fixed recipe. We ran it on HeLaCytoNuc "
+        "only. That run named three measurements wrongly (see the Nimble "
+        "note). We did not save its exact prompt, so we cannot repeat it. "
+        "The server used the shipped attention backend. We turned off "
+        "flashinfer autotuning and CUDA graphs. With them on, the server did not "
+        "start on this cluster.",
+        "nimble2choice": "The same Nimble model and measurements, with a new "
+        "prompt. The prompt offers only the two algorithms of this project "
+        "(components, watershed). The configuration comes from the fixed recipe. "
+        "We also ask the model if each field is in focus or out of focus, from "
+        "the same measurements. We ran it on every segmentation cohort and on "
+        "both focus sets, with the same server settings. Every measurement has "
+        "its correct name, in the order of the matrix columns.",
+        "nimbleft": "The same Nimble model after we fit two new adapters on the "
+        "pilot of this project. One adapter chooses the algorithm. The other "
+        "answers the focus question. Then we froze them. We chose the learning "
+        "rate and the epoch with pilot validation fields. We did not use the "
+        "pilot test fields or the three panels to fit or to choose. It uses "
+        "the two-choice prompt and the same server settings. Its configuration "
+        "comes from the fixed recipe.",
     }
 )
 PILOT_MODELS: tuple[str, ...] = (
@@ -1211,26 +1221,31 @@ def _safe_note(runs: Path) -> str:
         raise ValueError("the pickle-free files do not reproduce the pickles")
     dpt = rows["tabdpt"]
     return (
-        "<p>A Python pickle can run code when it is opened, so the fitted files "
-        "of RealMLP, TabM and TabDPT were not safe to share. Each fitted model "
-        "is now saved as a <code>.safetensors</code> file of numbers plus a "
-        "plain-text <code>.json</code> file of settings. They load without "
-        "pytabkit (the check process never imported it). We then predicted the "
-        "four frozen panels from the new files alone and compared with the "
-        f"pickles' predictions for {fields} rows per model. The largest "
-        "difference in any probability was "
-        f"{_scientific(worst)}, no choice changed, and every panel score is "
-        "identical. RealMLP and TabM need only NumPy to run. Their peak memory "
-        f"went from {_size_text(rows['realmlp']['memory_pickle'])} to "
+        "<p>A Python pickle can run code when you open it. For this reason, the "
+        "fitted files of RealMLP, TabM and TabDPT were not safe to share. We now "
+        "save each fitted model as two files. A <code>.safetensors</code> file "
+        "holds the numbers. A <code>.json</code> file holds the settings in plain "
+        "text. These files load without pytabkit. The check process never "
+        "imported it.</p>"
+        "<p>We predicted the four frozen panels from the new files alone. Then "
+        f"we compared the results with the predictions of the pickles for "
+        f"{fields} rows per model. The largest difference in any probability was "
+        f"{_scientific(worst)}. No choice changed, and every panel score is "
+        "identical.</p>"
+        "<p>RealMLP and TabM need only NumPy to run. Their peak memory fell "
+        f"from {_size_text(rows['realmlp']['memory_pickle'])} to "
         f"{_size_text(rows['realmlp']['memory'])} (RealMLP) and from "
         f"{_size_text(rows['tabm']['memory_pickle'])} to "
-        f"{_size_text(rows['tabm']['memory'])} (TabM). TabDPT's files hold only "
-        "the context rows. Its weights are upstream's (Apache-2.0) and are not "
-        "copied; the file records their hash and the loader refuses a different "
-        f"file. Its disk figure ({_size_text(dpt['disk'])}) counts that upstream "
-        "file once, where the three pickles each held a copy. The files are in "
-        f'the <a href="{HF_REPO}">Hugging Face repository</a>, with the loader in '
-        "<code>code/safe_weights.py</code>. The old pickles were removed from it.</p>"
+        f"{_size_text(rows['tabm']['memory'])} (TabM).</p>"
+        "<p>The TabDPT files hold only the context rows. Its weights belong to "
+        "the upstream project (Apache-2.0), and we do not copy them. The file "
+        "records the hash of the upstream weights, and the loader refuses a "
+        f"different file. The disk size of TabDPT ({_size_text(dpt['disk'])}) "
+        "counts that upstream file once. Each of the three pickles held its own "
+        "copy.</p>"
+        f'<p>The files are in the <a href="{HF_REPO}">Hugging Face '
+        "repository</a>, with the loader in <code>code/safe_weights.py</code>. "
+        "We removed the old pickles from it.</p>"
     )
 
 
@@ -1255,36 +1270,39 @@ def _footprint_note(runs: Path, footprints: dict) -> str:
     )
     pointer = _size_text(footprints["kev-pointer"]["memory"][0])
     text = (
-        "<p>Storage is the size of the files a model loads to make predictions: "
-        "weights, fitted files, and the context rows a model reads. It leaves "
-        "out training data and Python packages. Peak memory is the highest memory "
-        "of a fresh process that loads the model and predicts the pilot test "
-        "rows for one task; the table shows the largest of the three tasks. "
-        "Models that run on a GPU show GPU memory instead of RAM. Both are "
-        "measurements, not minimum requirements.</p>"
+        "<p>Storage is the size of the files that a model loads to make "
+        "predictions. These are the weights, the fitted files and the rows of "
+        "context that the model reads. It does not count training data or Python "
+        "packages.</p>"
+        "<p>Peak memory is the most memory that a fresh process uses when it "
+        "loads the model and predicts the pilot test rows for one task. The "
+        "table shows the largest of the three tasks. Models that run on a GPU "
+        "show GPU memory, not RAM. These numbers are measurements, not minimum "
+        "requirements.</p>"
     )
     text += (
-        "<p>Nimble's memory is the GPU memory its weights take, as the SGLang "
-        "server logged it. SGLang also reserves about "
-        f"{reserve:.0f} GB for its cache by default; that is not needed to run "
-        "the model.</p>"
+        "<p>The memory of Nimble is the GPU memory that its weights use, as the "
+        "SGLang server logged it. SGLang also reserves about "
+        f"{reserve:.0f} GB for its cache by default. Nimble does not need that "
+        "cache to run.</p>"
     )
     if len(kept) == 1:
         text += (
-            "<p>The fine-tuned TabICL checkpoints are larger on disk than the "
-            "pretrained one because they also store training state. Their "
-            f"weights alone are {_size_text(next(iter(kept)))} each, the same "
-            "as the pretrained weights.</p>"
+            "<p>The fine-tuned TabICL checkpoints take more disk space than the "
+            "pretrained one, because they also store training state. Their "
+            f"weights alone are {_size_text(next(iter(kept)))} each. This is the "
+            "same size as the pretrained weights.</p>"
         )
     text += (
-        "<p>Kev + trained residual and Kev prior, linear control reuse the Kev "
-        f"original pointer's forward pass, so they show its memory ({pointer}); "
-        "their own memory was not measured. AutoSegment's storage is the "
-        "cp-anywhere package itself, without the libraries it uses. Its memory is "
-        f"for the pilot fields and grows with image size, up to {_size_text(largest)} "
-        "on the largest panel. The validation-selected mix runs one model per task, "
-        "so its storage is the sum of those models and its memory is the "
-        "largest.</p>"
+        "<p>Kev + trained residual and Kev prior, linear control use the "
+        "prediction code of the original Kev pointer. They show its memory "
+        f"({pointer}). We did not measure their own memory.</p>"
+        "<p>The storage of AutoSegment is the cp-anywhere package, without the "
+        "libraries that it uses. Its memory is for the pilot fields. The memory "
+        f"grows with the image size, up to {_size_text(largest)} on the largest "
+        "panel.</p>"
+        "<p>The validation-selected mix runs one model per task. Its storage is "
+        "the sum of those models. Its memory is the largest of them.</p>"
     )
     return text
 
@@ -1311,36 +1329,39 @@ def _gaps_note(runs: Path) -> str:
     again = aitslab["results"]["tabpfn"]
     same = abs(stored["chain_mean_f1"] - again["chain_mean_f1"]) < SAME_SCORE
     note = (
-        "<p>Every cell holds a score or says why it cannot. <em>not run</em> means "
-        "the four-choice Nimble prompt was only run on HeLaCytoNuc and its exact "
-        "wording was not saved, so it cannot be repeated on the other cohorts. "
-        "The two-choice Nimble rows replace it. Point at a cell to read its "
-        "reason.</p>"
-        "<p>Nimble answers two questions, the algorithm and in focus or out of "
-        "focus, so its three-task score uses the fixed recipe's configuration. "
-        "AutoSegment has no focus rule of its own, so it gets a one-number gate on "
-        "the focus score, fitted on the pilot training wells. That gate chose the "
-        "same threshold as the fixed recipe's focus step, so AutoSegment's focus "
-        "scores equal the fixed recipe's. AutoSegment's three-task score is only "
-        "two parts, the gate and its nucleus F1, and is marked as such. Point at "
-        "it to read how.</p>"
-        "<p>Models were added to the cohorts they had not been run on with the "
-        "same procedure as before. First, the procedure was run again on "
-        "Aitslab, where the predictions were already stored. Kev fine-tuned, Kev "
-        "frozen backbone and both TabICL models matched the stored predictions to "
-        f"within {exact:.0e}. TabPFN did not match: its re-run differs from the "
-        f"stored predictions by up to {known['tabpfn']:.3f} in probability"
-        f"{', but the chain F1 is the same' if same else ' and the chain F1 changed'}"
+        "<p>Every cell holds a score or gives the reason why it cannot. The "
+        "words <em>not run</em> mean this: we ran the four-choice Nimble prompt "
+        "only on HeLaCytoNuc, and we did not save its exact wording. We cannot "
+        "repeat it on the other cohorts. The two-choice Nimble rows replace it. "
+        "Point at a cell to read its reason.</p>"
+        "<p>Nimble answers two questions: which algorithm, and in focus or out "
+        "of focus. Its three-task score uses the configuration of the fixed "
+        "recipe.</p>"
+        "<p>AutoSegment has no focus rule of its own, so it gets a one-number "
+        "gate on the focus score. We fitted the gate on the pilot training "
+        "wells. The gate chose the same threshold as the focus step of the "
+        "fixed recipe. As a result, the focus scores of AutoSegment equal the "
+        "focus scores of the fixed recipe. The three-task score of AutoSegment "
+        "has only two parts: the gate and its nucleus F1. The table marks this. "
+        "Point at the cell to read how.</p>"
+        "<p>We added models to cohorts that they had not run on, with the same "
+        "procedure as before. First, we ran the procedure again on Aitslab, "
+        "where we already had stored predictions. Kev fine-tuned, Kev frozen "
+        "backbone and both TabICL models matched the stored predictions to "
+        f"within {exact:.0e}.</p>"
+        "<p>TabPFN did not match. Its new run differs from the stored "
+        f"predictions by up to {known['tabpfn']:.3f} in probability"
+        f"{', but the chain F1 is the same' if same else ', and the chain F1 changed'}"
         f" ({_number(stored['chain_mean_f1'])} stored, "
-        f"{_number(again['chain_mean_f1'])} re-run). The cause was not found. The "
-        "same TabPFN procedure does reproduce the stored pilot predictions "
-        "exactly, so Kromp, BBBC038v1 and HeLaCytoNuc use the re-run, and Aitslab "
-        "keeps its stored TabPFN.</p>"
-        "<p>Kev + trained residual and Kev prior, linear control were scored on "
-        "the pilot test fields by an earlier run, using the same frozen "
-        "correction. Those test fields had been looked at before, so treat the "
-        "two rows as diagnostic. On Aitslab the same frozen correction was "
-        "applied with no refitting.</p>"
+        f"{_number(again['chain_mean_f1'])} new run). We did not find the "
+        "cause. The same TabPFN procedure does reproduce the stored pilot "
+        "predictions exactly. So Kromp, BBBC038v1 and HeLaCytoNuc use the new "
+        "run, and Aitslab keeps its stored TabPFN.</p>"
+        "<p>An earlier run scored Kev + trained residual and Kev prior, linear "
+        "control on the pilot test fields, with the same frozen correction. We "
+        "had looked at those test fields before. Treat these two rows as "
+        "diagnostic. On Aitslab, we applied the same frozen correction with no "
+        "refitting.</p>"
     )
     return note
 
@@ -1366,6 +1387,99 @@ def _summary_inputs(
         if model in TABLE_MODELS
     }
     return three_task, chain
+
+
+# Twenty colours picked to be far apart from each other (CIELAB distance of at
+# least 28) and to stand out against the dark page. One per model in the plots.
+PLOT_COLORS = (
+    "#fac32e",
+    "#ec2efa",
+    "#2ec3fa",
+    "#2efa2e",
+    "#fb607f",
+    "#2efac3",
+    "#d69af4",
+    "#e9c5a5",
+    "#baef6c",
+    "#fa722e",
+    "#2e8dfa",
+    "#a5e9e0",
+    "#fb60c7",
+    "#fafa2e",
+    "#e9a5c0",
+    "#3eea77",
+    "#fcee92",
+    "#d48754",
+    "#aae9a5",
+    "#a5aee9",
+)
+PLOT_TASKS = (
+    ("overall", "Overall score"),
+    ("focus", "Focus macro F1"),
+    ("algorithm", "Algorithm F1"),
+    ("configuration", "Configuration F1"),
+)
+
+
+def _plot_data(
+    pilot: dict, three_task: dict, footprints: dict, gate: dict | None = None
+) -> dict:
+    """Points for the 3D plots: one model per point, with its scores and cost.
+
+    Each point sits at (score, storage, peak memory). The same models appear in
+    all four plots; a model without a score for a task is left out of that plot.
+    Nothing here is computed from the models: every number is read from the
+    tables above it.
+    """
+    gate = gate or {}
+    models = []
+    keys = [
+        key
+        for key in MODELS
+        if key in footprints and (key in pilot or key in gate) and key in three_task
+    ]
+    if len(keys) > len(PLOT_COLORS):
+        raise ValueError("more models than plot colours")
+    for key, color in zip(keys, PLOT_COLORS, strict=False):
+        focus = algorithm = configuration = None
+        if key in pilot:
+            focus, algorithm, configuration, _ = _pilot_components(pilot[key])
+        elif key in gate:
+            focus = float(gate[key]["overall"]["macro_f1"])
+        overall = three_task[key]
+        note = ""
+        if isinstance(overall, Caveat):
+            note, overall = overall.why, overall.number
+        memory, device = footprints[key]["memory"]
+        storage = footprints[key]["storage"]
+        if storage <= 0 or memory <= 0:
+            raise ValueError(f"{key} has no measured size")
+        models.append(
+            {
+                "key": key,
+                "label": MODELS[key][0],
+                "color": color,
+                "scores": {
+                    "overall": overall,
+                    "focus": focus,
+                    "algorithm": algorithm,
+                    "configuration": configuration,
+                },
+                "storage": storage,
+                "storage_text": _size_text(storage),
+                "memory": memory,
+                "memory_text": f"{_size_text(memory)} {device}",
+                "gpu": device == "GPU",
+                "note": note,
+            }
+        )
+    return {"tasks": [list(task) for task in PLOT_TASKS], "models": models}
+
+
+def _plot_json(data: dict) -> str:
+    """JSON that is safe to place inside a script element."""
+    text = json.dumps(data, allow_nan=False, separators=(",", ":"))
+    return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
 NOT_REPEATABLE = (
@@ -1672,10 +1786,10 @@ def _focus_answers(runs: Path) -> str:
             f"{counts['in_focus']} in focus and {counts['out_of_focus']} out of focus"
         )
 
-    names = {"nimble2choice": "The shipped model", "nimbleft": "The fine-tuned one"}
+    names = {"nimble2choice": "The shipped model", "nimbleft": "The fine-tuned model"}
     return " ".join(
-        f"{names[arm]} put {said(pilot[arm])} among the pilot test fields and "
-        f"{said(sweep[arm])} among the light-sheet planes."
+        f"{names[arm]} put {said(pilot[arm])} among the pilot test fields. "
+        f"It put {said(sweep[arm])} among the light-sheet planes."
         for arm in PILOT_FOCUS_FILES
     )
 
@@ -1718,34 +1832,35 @@ def _nimble_note(
         f"{panels[name]['fixed']['algorithm_top1']:.1%}" for name in PANEL_NAMES
     )
     text = (
-        "<p><strong>Correction.</strong> Our first Nimble runs described the "
-        "measurements to the model with three names in the wrong order: the focus "
-        "score was called the blur local scale, the local focus score the "
-        "correlation, and the correlation the focus score. The error was in our "
-        "prompt code, not in Nimble. Every Nimble row except the four-choice one "
-        "was run again with the right names, and the fine-tuned adapters were "
-        "trained again on the right names. The four-choice HeLaCytoNuc run could "
-        "not be repeated, because its exact wording was not saved. It is likely "
-        "to have used the same wrong names.</p>"
+        "<p><strong>Correction.</strong> Our first Nimble runs gave the model "
+        "three measurement names in the wrong order. We called the focus score "
+        "the blur local scale. We called the local focus score the correlation. "
+        "We called the correlation the focus score. The error was in our prompt "
+        "code, not in Nimble.</p>"
+        "<p>We ran every Nimble row again with the right names, except the "
+        "four-choice row. We also trained the fine-tuned adapters again. We "
+        "cannot repeat the four-choice HeLaCytoNuc run, because we did not save "
+        "its exact wording. It probably used the same wrong names.</p>"
         + (
             ""
             if unchanged is None
             else (
-                "<p>The corrected algorithm scores equal the first runs' scores to "
-                "every digit on all five segmentation cohorts, for both models, "
-                "because each model gives one answer on every field. The focus "
-                "scores are new.</p>"
+                "<p>The new algorithm scores equal the first scores to every "
+                "digit on all five segmentation cohorts, for both models. Each "
+                "model gives one answer on every field, so the scores cannot "
+                "change. The focus scores are new.</p>"
                 if unchanged
-                else "<p>The corrected algorithm scores differ from the first "
-                "runs' scores; the table shows the corrected ones.</p>"
+                else "<p>The new algorithm scores differ from the first scores. "
+                "The table shows the new scores.</p>"
             )
         )
-        + "<p>Nimble rows. The shipped model, with no training and no worked "
-        "examples, picked the algorithm that scored best on "
-        f"{four['algorithm_top1']:.1%} of HeLaCytoNuc fields with the four-choice "
-        f"prompt. With the two-choice prompt it did so on {best} fields; the "
-        f"fixed recipe did so on {fixed}. Every Nimble row takes its parameters "
-        "from the fixed recipe, so any gap comes from the algorithm choice.</p>"
+        + "<p>Nimble rows. The shipped model had no training and no worked "
+        "examples. With the four-choice prompt, it picked the best-scoring "
+        f"algorithm on {four['algorithm_top1']:.1%} of HeLaCytoNuc fields. With "
+        f"the two-choice prompt, it did so on {best} fields. The fixed recipe "
+        f"did so on {fixed} of those fields, in the same order. Every Nimble row "
+        "takes its configuration from the fixed recipe. So any gap comes from the "
+        "algorithm choice.</p>"
     )
     only = _all_one_choice(answers["shipped"])
     if only:
@@ -1755,43 +1870,47 @@ def _nimble_note(
             "three panels, whatever the measurements were.</p>"
         )
     text += (
-        "<p>The fine-tuned row starts from the same model and fits a new adapter "
-        f"on {training['train_rows']} pilot training fields (algorithm choice "
-        f"only). It chose learning rate {training['learning_rate']:g} and epoch "
-        f"{training['epoch']} on {training['validation_rows']} pilot validation "
-        "fields. The pilot test fields and the three panels were not used to fit "
-        "or choose.</p>"
-        "<p>It also has a second adapter for the focus question, fitted on "
-        f"{training['focus']['train_rows']} pilot training wells. It chose learning "
-        f"rate {training['focus']['learning_rate']:g} and epoch "
-        f"{training['focus']['epoch']} on {training['focus']['validation_rows']} "
-        "validation wells (validation accuracy "
-        f"{training['focus']['validation_accuracy']:.1%}). " + focus + "</p>"
+        "<p>The fine-tuned row starts from the same model. We fit a new adapter "
+        "(a small set of added weights) on "
+        f"{training['train_rows']} pilot training fields. This adapter chooses "
+        f"the algorithm only. We chose learning rate {training['learning_rate']:g} "
+        f"and epoch {training['epoch']} with {training['validation_rows']} pilot "
+        "validation fields. We did not use the pilot test fields or the three "
+        "panels to fit or to choose.</p>"
+        "<p>A second adapter answers the focus question. We fit it on "
+        f"{training['focus']['train_rows']} pilot training wells. We chose "
+        f"learning rate {training['focus']['learning_rate']:g} and epoch "
+        f"{training['focus']['epoch']} with "
+        f"{training['focus']['validation_rows']} validation wells. The "
+        f"validation accuracy was {training['focus']['validation_accuracy']:.1%}. "
+        + focus
+        + "</p>"
     )
     pairs = [panels[name]["nimbleft"]["paired_vs_fixed"] for name in PANEL_NAMES]
     if all(pair["gain"] == pair["loss"] == 0 for pair in pairs):
         total = sum(pair["tie"] for pair in pairs)
         text += (
-            "<p>It scored exactly the same as the fixed recipe on all "
-            f"{total} fields of the three panels.</p>"
+            "<p>The fine-tuned model scored exactly the same as the fixed recipe "
+            f"on all {total} fields of the three panels.</p>"
         )
     kept = _all_one_choice(answers["fine-tuned"])
     if kept:
-        text += f"<p>It answered {kept} on every one of those fields. "
+        text += (
+            f"<p>The fine-tuned model answered {kept} on every one of those fields. "
+        )
         gap = abs(training["validation_accuracy"] - training["components_share"])
         if gap < SAME_SHARE:
             text += (
                 f"Its validation accuracy ({training['validation_accuracy']:.1%}) "
                 "equals the share of validation fields where components is best "
-                f"({training['components_share']:.1%}), so it learned the common "
-                "answer, not a rule for telling fields apart. "
+                f"({training['components_share']:.1%}). So it learned the common "
+                "answer. It did not learn a rule that tells fields apart. "
             )
         text += "</p>"
     text += (
-        "<p>The server kept the shipped attention backend but ran with "
-        "flashinfer autotuning and CUDA graphs off; those settings are not "
-        "expected to change answers, and this was not tested. Each row is one "
-        "run.</p>"
+        "<p>The server kept the shipped attention backend. It ran with flashinfer "
+        "autotuning and CUDA graphs off. We do not expect these settings to "
+        "change the answers, but we did not test this. Each row is one run.</p>"
     )
     return text
 
@@ -1828,21 +1947,22 @@ def _pilot_arms(
 def _later_arms_note(pilot: dict, external: dict, refit: dict) -> str:
     """Say how the later arms were added, using only their saved numbers."""
     text = (
-        "<p>TabDPT, RealMLP, TabM, Mitra-v2 and the two Nimble rows were added to "
-        "the pilot and Aitslab results after the first release. They use the same "
-        "pilot test fields, Aitslab fields and metrics as every other row. The "
-        "tabular models were fitted on the pilot training rows only. Nimble "
-        "chooses only the algorithm; its parameters come from the fixed recipe.</p>"
+        "<p>After the first release, we added TabDPT, RealMLP, TabM, Mitra-v2 "
+        "and the two Nimble rows to the pilot and Aitslab results. They use the "
+        "same pilot test fields, Aitslab fields and metrics as every other row. "
+        "We fitted the tabular models on the pilot training rows only. Nimble "
+        "chooses the algorithm and the focus. Its configuration comes from the "
+        "fixed recipe.</p>"
     )
     same = {
         task: refit["tasks"][task]["same_choice_share"]
         for task in ("algorithm_selection", "parameter_configuration")
     }
     text += (
-        "<p>The first Mitra-v2 fit was not saved, so it was fitted again for these "
-        f"rows. On {refit['panel'].title()}, the refit made the same algorithm "
-        f"choice as the first fit on {same['algorithm_selection']:.0%} of fields "
-        "and the same configuration choice on "
+        "<p>We did not save the first Mitra-v2 fit, so we fitted it again for "
+        f"these rows. On {refit['panel'].title()}, the new fit made the same "
+        f"algorithm choice as the first fit on {same['algorithm_selection']:.0%} "
+        "of the fields. It made the same configuration choice on "
         f"{same['parameter_configuration']:.0%}.</p>"
     )
     tabular = {
@@ -1851,10 +1971,10 @@ def _later_arms_note(pilot: dict, external: dict, refit: dict) -> str:
     if len({round(value, 9) for value in tabular.values()}) == 1:
         count = external["tabdpt"]["n"]
         text += (
-            f"<p>On Aitslab ({count} fields) TabDPT, RealMLP and TabM all scored "
-            f"{next(iter(tabular.values())):.3f}. Their probabilities differ, but "
-            "they made the same algorithm and configuration choices on every "
-            "field.</p>"
+            f"<p>On Aitslab ({count} fields), TabDPT, RealMLP and TabM all "
+            f"scored {next(iter(tabular.values())):.3f}. Their probabilities "
+            "differ, but they made the same algorithm and configuration choices "
+            "on every field.</p>"
         )
     return text
 
@@ -2052,6 +2172,14 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
             footprints,
         ),
         "footprint_note": _footprint_note(runs, footprints),
+        "plot_data": _plot_json(
+            _plot_data(
+                pilot_all,
+                three_task,
+                footprints,
+                {"autosegment": _json(runs / GATE_RUN)["pilot_test"]},
+            )
+        ),
         "safe_note": _safe_note(runs),
         "safe_table": _safe_table(runs),
         "safe_rescore_table": _safe_rescore_table(runs),
