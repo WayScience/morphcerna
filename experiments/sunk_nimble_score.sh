@@ -193,6 +193,10 @@ import numpy as np
 panel_dir = os.environ["PANEL_DIR"]
 stack_dir = os.environ["STACK_DIR"]
 x = np.load(f"{panel_dir}/inputs.npz")["algorithm_selection"]
+# NOTE: the first three names are out of order against the matrix columns
+# (focus score, local focus, correlation). Results from this script, and from
+# the first two-choice runs, used these mislabelled names. experiments/nimble_prompt.py
+# has the corrected order.
 names = [
     "blur local scale", "correlation", "focus score", "minimal percentage",
     "maximal percentage", "power log-log slope", "median intensity",

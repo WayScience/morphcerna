@@ -27,7 +27,7 @@ from nimble.evaluation import evaluate_pilot  # ty: ignore[import-not-found]
 from nimble.training import schema_data, schema_train  # ty: ignore[import-not-found]
 from torch.optim.lr_scheduler import LambdaLR
 
-from experiments.nimble_prompt import CHOICES, request
+from experiments.nimble_prompt import CHOICES, FOCUS_CHOICES, focus_request, request
 from experiments.nimble_schedule import choose_best, lr_factor
 
 SEED = 17
@@ -45,14 +45,27 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_rows(path: Path, split: str, tokenizer: object, shuffle: int | None) -> list:
+QUESTION = {
+    "algorithm_selection": (request, CHOICES),
+    "image_qc": (focus_request, FOCUS_CHOICES),
+}
+
+
+def build_rows(
+    path: Path,
+    split: str,
+    tokenizer: object,
+    shuffle: int | None,
+    task: str = "algorithm_selection",
+) -> list:
     """Tokenize one split. Training shuffles choice order; validation does not."""
+    build, choices = QUESTION[task]
     data = np.load(path, allow_pickle=False)
     rows = []
     for i, (values, label, group) in enumerate(
         zip(data["x"], data["y"], data["groups"], strict=True)
     ):
-        context, schema = evaluate_pilot.adapt_input(request(values.tolist()))
+        context, schema = evaluate_pilot.adapt_input(build(values.tolist()))
         raw = {
             "id": f"{split}-{i:03d}",
             "group_id": str(group),
@@ -60,7 +73,7 @@ def build_rows(path: Path, split: str, tokenizer: object, shuffle: int | None) -
             "context": context,
             "schema": schema,
             "field": "decision",
-            "target": CHOICES[int(label)],
+            "target": choices[int(label)],
         }
         encoded = schema_data.encode_scoring(raw, tokenizer, MAX_LENGTH, shuffle)
         rows.append(
@@ -208,9 +221,11 @@ def train(args: argparse.Namespace) -> None:
     tokenizer.padding_side = "left"
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
-    train_rows = build_rows(args.data / "train.npz", "train", tokenizer, SEED)
+    train_rows = build_rows(
+        args.data / "train.npz", "train", tokenizer, SEED, args.task
+    )
     validation_rows = build_rows(
-        args.data / "validation.npz", "validation", tokenizer, None
+        args.data / "validation.npz", "validation", tokenizer, None, args.task
     )
     collator = schema_train.CandidateCollator(tokenizer.pad_token_id)
     base = transformers.Qwen3_5ForConditionalGeneration.from_pretrained(
@@ -243,6 +258,7 @@ def train(args: argparse.Namespace) -> None:
     )
     config = {
         "start": "shipped Bespoke-Nimble-9B-v3 (merged)",
+        "task": args.task,
         "seed": SEED,
         "lora_rank": args.rank,
         "batch_size": args.batch_size,
@@ -294,6 +310,7 @@ def main() -> None:
     fit.add_argument("--merged", type=Path, required=True)
     fit.add_argument("--data", type=Path, required=True)
     fit.add_argument("--out", type=Path, required=True)
+    fit.add_argument("--task", choices=tuple(QUESTION), default="algorithm_selection")
     fit.add_argument("--lrs", type=float, nargs="+", default=[1e-5, 2e-5, 5e-5])
     fit.add_argument("--epochs", type=int, default=3)
     # The repository's trainer also uses one row per forward pass: padded

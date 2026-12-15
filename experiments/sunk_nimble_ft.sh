@@ -10,7 +10,7 @@ shift 2
 home=$HOME/morphcerna
 stack=$home/nimble-stack.aee2bfbb
 fa=$home/foundation-arms.c1YbU9aX
-lib=$home/nimble-lib
+lib=${NIMBLE_LIB:-$home/nimble-lib}
 bench=$home/all-models-20261208T223605Z-QmLKKyGV/benchmark
 VENV=$stack/.venv
 py=$VENV/bin/python
@@ -23,19 +23,25 @@ cd "$stack/nimble"
 mkdir -p "$run"
 
 if [[ $stage == train ]]; then
-  echo "=== export pilot rows" >&2
-  PYTHONPATH="$fa/src:$fa" "$fa/foundation-env/bin/python" \
-    -m experiments.nimble_data "$bench" "$run/data"
-  echo "=== train" >&2
+  # TASK=image_qc trains the focus adapter into data-focus, ft-focus, merged-ft-focus.
+  task=${TASK:-algorithm_selection}
+  suffix=""
+  [[ $task == image_qc ]] && suffix="-focus"
+  echo "=== export pilot rows ($task)" >&2
+  PYTHONPATH="$lib:$fa/src:$fa" "$fa/foundation-env/bin/python" \
+    -m experiments.nimble_data "$bench" "$run/data$suffix" --task "$task"
+  echo "=== train ($task)" >&2
   "$py" -m experiments.nimble_finetune train \
-    --merged "$stack/nimble/merged" --data "$run/data" --out "$run/ft"
-  echo "=== merge" >&2
+    --merged "$stack/nimble/merged" --data "$run/data$suffix" \
+    --out "$run/ft$suffix" --task "$task"
+  echo "=== merge ($task)" >&2
   "$py" -m experiments.nimble_finetune merge \
-    --merged "$stack/nimble/merged" --adapter "$run/ft/best-adapter" \
-    --out "$run/merged-ft"
-  (cd "$run" && sha256sum data/*.npz ft/selection.json ft/history.json \
-    ft/config.json ft/best-adapter/adapter_model.safetensors \
-    merged-ft/READY.json > train.sha256)
+    --merged "$stack/nimble/merged" --adapter "$run/ft$suffix/best-adapter" \
+    --out "$run/merged-ft$suffix"
+  (cd "$run" && sha256sum data$suffix/*.npz ft$suffix/selection.json \
+    ft$suffix/history.json ft$suffix/config.json \
+    ft$suffix/best-adapter/adapter_model.safetensors \
+    merged-ft$suffix/READY.json > train$suffix.sha256)
   echo "=== done" >&2
   exit 0
 fi
@@ -55,7 +61,7 @@ declare -A inputs=(
 )
 # Extra panels can be added as EXTRA_INPUTS="name=path ..." and listed in PANELS.
 for extra in ${EXTRA_INPUTS:-}; do inputs[${extra%%=*}]=${extra#*=}; done
-panels=${PANELS:-helacytonuc kromp bbbc038}
+panels=${PANELS-helacytonuc kromp bbbc038}
 healthy() {
   timeout 20 "$py" -c "import httpx; print(httpx.get('http://127.0.0.1:8000/health').status_code)" 2>/dev/null | grep -q 200
 }
@@ -103,6 +109,12 @@ for spec in "$@"; do
     "$py" -m experiments.nimble_client "${inputs[$panel]}" \
       "$run/answers-$tag-$panel.json" --ready "$model/READY.json" \
       --label "Nimble 9B v3 $tag, two-choice prompt"
+  done
+  # The focus question, on the panels listed in FOCUS_PANELS (names in `inputs`).
+  for panel in ${FOCUS_PANELS:-}; do
+    "$py" -m experiments.nimble_client "${inputs[$panel]}" \
+      "$run/answers-$tag-$panel-focus.json" --ready "$model/READY.json" \
+      --label "Nimble 9B v3 $tag, focus question" --task image_qc
   done
   kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
   pkill -TERM -u "$USER" -f sglang || true
