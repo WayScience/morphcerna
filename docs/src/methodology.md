@@ -54,6 +54,24 @@ done
 
 After both the tabular and Kev fits complete, prepare test as above, export its label-free matrices with `kev-input --partition test`, and run `experiments/kev.py predict` for validation and test. Use `--input "$RUN/kev-input-$split.npz" --out "$RUN/kev-$split.npz"` and the same base, adapter and artifact paths. Then run `experiments/benchmark.py evaluate "$RUN" --with-kev` once. Do not first run `evaluate` into the same directory; it refuses to overwrite the test report.
 
+## Reproduce the external segmentation test
+
+Download the `test_nuclei.zip` file listed in `experiments/manifests/sources.json`. Use a new `TRANSFER` directory. Preparation checks the archive digest and reads only the images.
+
+```sh
+uv run --no-sync python -m experiments.transfer prepare "$ARCHIVE" "$TRANSFER"
+for arm in fixed lightgbm catboost tabpfn; do
+  uv run --no-sync python -m experiments.transfer predict-tabular \
+    "$TRANSFER" "$RUN/models" "$arm" --checkpoint "$RUN/tabpfn-v2-classifier-v2_default.ckpt"
+done
+"$KEV_ENV/bin/python" experiments/kev.py predict --base "$KEV_BASE" --adapter "$KEV_ADAPTER" \
+  --input "$TRANSFER/inputs.npz" --artifact "$RUN/kev3" --out "$TRANSFER/kev3.npz"
+```
+
+Use the same input file to score the separately trained heads-only control. To score TabICLv2, pass the pinned upstream checkpoint and the saved `fitted` directory to `experiments.tabicl_compare predict`. Pass the unchanged `kev-input-train.npz` as the context and the external `inputs.npz` as the query. The original pointer arm uses `experiments.kev_pointer prepare` and `predict` with the pinned Kev source checkout and `head.pt`.
+
+After you save all predictions, call `experiments.transfer evaluate` with the archive, run directory, and one `--prediction ARM NPZ` pair per arm. To reproduce the results without decoding the source images again, call `experiments.transfer verify` with the run directory and the same prediction pairs. See [the follow-up](follow-up.md) for the recorded comparison.
+
 ## Generate the report and stage model bundles
 
 Run the gallery against the same segmentation archives. It rebuilds the recorded recommendations and compares each score to the benchmark.

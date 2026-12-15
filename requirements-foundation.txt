@@ -1,0 +1,3 @@
+tabdpt==1.3.2
+pytabkit
+faiss-cpu<1.13.0,>=1.11.0

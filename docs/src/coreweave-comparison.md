@@ -50,4 +50,4 @@ Each batch scored 48, 32, and 64 rows for the three heads. These timings exclude
 
 The archive and every fitted artifact matched their hashes after transfer. A separate reader rebuilt the validation selection, scores for every head, paired comparisons, and the failure list from ten prediction files. The largest test probability difference from the original run was below 0.0093 (TabPFN settings). No saved top choice changed. The single seed, limited training budgets, and small source panels limit the conclusions.
 
-See [the CoreWeave procedure](coreweave.md). The verified local run is `runs/coreweave-263/`. It contains the checksums, fitted models, timings, predictions, and comparison receipt. The standalone visual report is in its `site/visual-report/` directory. GitHub Pages and Hugging Face publication remain deferred.
+See [the CoreWeave procedure](coreweave.md). The verified local run is `runs/coreweave-263/`. It contains the checksums, fitted models, timings, predictions, and comparison receipt. The standalone visual report is in its `site/visual-report/` directory. The report is published on GitHub Pages and the models are on Hugging Face.

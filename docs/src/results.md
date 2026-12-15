@@ -1,6 +1,6 @@
 # Held-out pilot results
 
-<p><a href="visual-report/index.html">Explore the interactive visual report</a>. Compare nuclei outlines on the same image or step through the focal planes of a well.</p>
+See [how to open the full results report](visual-report-build.md) for sortable scores and side-by-side nuclei outlines.
 
 The validation-selected mix scored **0.791 instance F1** on 32 BBBC039 fields from four held-out plates. The fixed recipe scored **0.797**. The paired difference was −0.007 (plate-bootstrap 95% interval −0.014 to +0.002). This pilot did not establish an improvement over the fixed recipe.
 
@@ -14,6 +14,8 @@ The validation-selected mix scored **0.791 instance F1** on 32 BBBC039 fields fr
 | Validation-selected mix |          0.580 |                                 0.167 |           0.781 |            0.011 |            0.016 |                 0.791 |
 
 Validation chose LightGBM for focus, the fixed algorithm rule, and CatBoost for parameters. Against the fixed recipe, the mix improved 10 fields, tied on 5, and did worse on 17. LightGBM had the highest test chain score, but its paired interval still included zero (−0.003 to +0.015). The one-epoch Kev-derived model did not lead any task. Test scores did not change the selection.
+
+The mix kept the fixed algorithm on all 32 fields. It replaced configuration 2 with configuration 0 on 30 fields. CatBoost had lower configuration regret than the fixed recipe on validation (0.0085 versus 0.0100). On test, that ordering reversed (0.0160 versus 0.0127). The configuration change accounts for the chain difference. This comparison does not establish why CatBoost preferred configuration 0.
 
 Focus used 48 BBBC006 fields from 12 held-out wells. The 24 fields at unseen offsets were all out of focus, so the table reports recall for that subset. This was not a new plate or instrument. Segmentation used a separate dataset, so the chain does not test whether QC helps segmentation.
 
@@ -44,3 +46,5 @@ Follow the [reproduction procedure](methodology.md). `metrics.json` contains per
 A replay with the frozen development and test tables reproduced the validation selection, task metrics, composed metrics, and failure CSV exactly. It regenerated all tabular predictions and reused the frozen Kev predictions. A separate CPU smoke test reloaded the staged Kev weights and reproduced one archived prediction per head. Neither check retrained models.
 
 The [CoreWeave CPU replay](coreweave.md) first verified portability for the fixed recipe, LightGBM, and CatBoost. The [full CoreWeave comparison](coreweave-comparison.md) then refit or initialized all families on Linux and reproduced every test top choice. Both checks used the same wells and plates. Neither extends the biological evaluation.
+
+The [follow-up results](follow-up.md) report the Kev training audit, the TabICLv2 checkpoints, and the separate Aitslab segmentation test.

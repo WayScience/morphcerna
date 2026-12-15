@@ -17,8 +17,8 @@ from morphcerna import evaluate_image
 result = evaluate_image("path/to/dna-plane.tif", models="path/to/run/models/lightgbm")
 ```
 
-## Visual report
+## Results report
 
-[Build the interactive preview](docs/src/visual-report-build.md) to inspect real held-out images, compare nuclei outlines, and review focus calls plane by plane. The preview runs without a server or model downloads.
+[Build the results homepage](docs/src/visual-report-build.md) to see the sortable leaderboard, the three task scores, and side-by-side image comparisons. This is the page prepared for GitHub Pages. It needs no model downloads.
 
 See [the held-out results](docs/src/results.md), [data and split provenance](docs/src/datasets.md), [the reproduction procedure](docs/src/methodology.md), and [model artifacts](docs/src/models.md). This is a small research benchmark, not a production QC system or a hosted service.
