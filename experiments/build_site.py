@@ -9,12 +9,16 @@ from string import Template
 HERE = Path(__file__).resolve().parent
 SNAPSHOT = HERE.parent / "docs" / "report-data" / "full-results.json.gz"
 TEMPLATE = HERE / "full_results.html"
+PLOTS = HERE / "plots.js"
 
 
 def render(snapshot: Path, template: Path = TEMPLATE) -> str:
     """Render the frozen tables and previews with the current template."""
     with gzip.open(snapshot, mode="rt", encoding="utf-8") as stream:
         data = json.load(stream)
+    # The plot script is code, not results, so it comes from the repository
+    # rather than from the saved snapshot.
+    data["plot_script"] = PLOTS.read_text(encoding="utf-8")
     return Template(template.read_text(encoding="utf-8")).substitute(data)
 
 

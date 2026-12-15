@@ -3,6 +3,7 @@
 import argparse
 import gzip
 import json
+import math
 from base64 import b64encode
 from collections import Counter
 from collections.abc import Iterable
@@ -40,27 +41,29 @@ MODELS = {
     "composed": ("Validation-selected mix", "#e8ecf6"),
 }
 MODEL_DESCRIPTIONS = {
-    "fixed": "Uses a focus threshold learned on training images. Uses the same "
-    "segmentation recipe for every image.",
-    "kev3": "Starts from pretrained Kev, which uses a Qwen language model. "
-    "It updates part of the shared model and fits a separate predictor for each task.",
-    "heads-only": "Fits the same three task predictors as fine-tuned Kev, "
-    "but leaves the shared model unchanged.",
-    "kev-pointer": "Uses the original Kev model to pick from the allowed choices. "
-    "It receives no extra training on microscopy data.",
+    "fixed": "Uses a focus threshold that it learned from training images. "
+    "Uses the same segmentation recipe for every image.",
+    "kev3": "Starts from the pretrained Kev model, which uses a Qwen language "
+    "model. We update part of the shared model. We also fit a separate "
+    "predictor for each task.",
+    "heads-only": "Fits the same three task predictors as fine-tuned Kev. "
+    "It leaves the shared model unchanged.",
+    "kev-pointer": "Uses the original Kev model to pick from the allowed "
+    "choices. It gets no extra training on microscope images.",
     "lightgbm": "Fits a separate set of decision trees for each task. Each tree "
-    "builds on the predictions of the earlier trees.",
+    "builds on the trees before it.",
     "catboost": "Also fits a separate set of decision trees for each task. "
-    "It builds and combines the trees differently from LightGBM.",
-    "tabpfn": "Uses a pretrained model for tables. It predicts from labeled "
-    "training rows without changing the model weights.",
-    "tabicl-pretrained": "Uses a different pretrained model for tables. Like "
-    "TabPFN, it uses labeled training rows without changing the model weights.",
-    "tabicl-validation-selected": "Starts from pretrained TabICLv2. Validation "
-    "selected updated weights for focus and algorithm, but kept the original "
-    "weights for configuration.",
-    "composed": "Uses one method per task, based on validation scores: LightGBM "
-    "for focus, the fixed rule for algorithm, and CatBoost for configuration.",
+    "It builds and combines the trees in a different way from LightGBM.",
+    "tabpfn": "A pretrained model for tables. It predicts from labeled training "
+    "rows. It does not change its weights.",
+    "tabicl-pretrained": "A different pretrained model for tables. Like TabPFN, "
+    "it reads labeled training rows and does not change its weights.",
+    "tabicl-validation-selected": "Starts from the pretrained TabICLv2. On "
+    "validation data, updated weights won for focus and for algorithm. The "
+    "original weights won for configuration, so we kept them.",
+    "composed": "Uses one method per task, chosen by validation scores. It uses "
+    "LightGBM for focus, the fixed rule for algorithm and CatBoost for "
+    "configuration.",
 }
 MODELS.update(
     {
@@ -78,50 +81,70 @@ MODELS.update(
 )
 MODEL_DESCRIPTIONS.update(
     {
-        "residual": "Adds a small fitted adjustment to the original Kev pointer's "
-        "segmentation scores. The adjustment was trained on pilot fields only and "
-        "then frozen.",
-        "tabular-linear": "The matched comparison without Kev: the same correction "
-        "trained on the same pilot fields, but with measurements instead of Kev "
-        "scores as the additional input.",
-        "autosegment": "The shipped CP Anywhere selector: no training, no reference "
-        "annotations. It scores candidate settings by object count and confluence "
-        "balance and picks one classical configuration for every image. Its "
-        "image-quality gate had no calibrated thresholds for these panels, so it "
-        "kept every field (coverage 100%).",
-        "tabdpt": "Tabular foundation model pretrained on real tabular data "
-        "(in-context, retrieval-based; Apache-2.0 weights). Fitted on the pilot "
-        "train rows only with the same 11 measurement features, then frozen. "
-        "NaNs impute with train medians.",
-        "realmlp": "RealMLP with tuned defaults from pytabkit (Apache-2.0): a "
-        "neural network baseline trained on the pilot train rows only, then "
-        "frozen. NaNs impute with train medians.",
-        "tabm": "TabM (library defaults, pytabkit, Apache-2.0): a parameter-"
-        "efficient neural-network ensemble trained on the pilot train rows only, "
-        "then frozen. NaNs impute with train medians.",
-        "mitra": "Mitra-v2 (77M tabular foundation model, apache-2.0): an "
-        "in-context model fine-tuned on the pilot train rows with the shipped "
-        "recipe, capped at 900 s per task on CPU (a disclosed deviation from the "
-        "GPU recipe), then frozen. NaNs impute with train medians.",
+        "residual": "Adds a small fitted adjustment to the segmentation scores "
+        "of the original Kev pointer. We trained the adjustment on pilot fields "
+        "only. Then we froze it.",
+        "tabular-linear": "The matched comparison without Kev. It uses the same "
+        "correction, trained on the same pilot fields. Its extra input is the "
+        "measurements, not the Kev scores.",
+        "autosegment": "The selector that ships with CP Anywhere. It needs no "
+        "training and no reference annotations. It scores candidate "
+        "configurations by object count and by confluence balance (how much of "
+        "the image the objects cover). Then it picks one classical "
+        "configuration for every image. Its image-quality gate had no "
+        "calibrated thresholds for these panels, so it kept every field "
+        "(coverage 100%). It has no focus rule of its own. Its focus score here "
+        "comes from a one-number gate on the FocusScore measurement. We fitted "
+        "the gate on the pilot training wells. It is the same rule as the focus "
+        "step of the fixed recipe.",
+        "tabdpt": "A pretrained model for tables, trained on real tabular data "
+        "(Apache-2.0 weights). It reads the training rows when it predicts, and "
+        "it looks up the most similar rows. We fitted it on the pilot training "
+        "rows only, with the same 11 measurements. Then we froze it. A missing "
+        "value (NaN) becomes the median of the training rows. We save it as "
+        "safetensors plus JSON, not as a pickle.",
+        "realmlp": "RealMLP with tuned defaults from pytabkit (Apache-2.0). It "
+        "is a neural network. We trained it on the pilot training rows only, "
+        "then froze it. A missing value (NaN) becomes the median of the "
+        "training rows. We save it as safetensors plus JSON, not as a pickle.",
+        "tabm": "TabM with the library defaults (pytabkit, Apache-2.0). It is an "
+        "ensemble of neural networks that share most of their weights. We "
+        "trained it on the pilot training rows only, then froze it. A missing "
+        "value (NaN) becomes the median of the training rows. We save it as "
+        "safetensors plus JSON, not as a pickle.",
+        "mitra": "Mitra-v2 (a tabular foundation model with 77 million "
+        "parameters, Apache-2.0). It reads the training rows when it predicts. "
+        "We fine-tuned it on the pilot training rows with the shipped recipe. "
+        "We capped the run at 900 s per task on CPU. This differs from the GPU "
+        "recipe. Then we froze it. A missing value (NaN) becomes the median of "
+        "the training rows.",
         "nimble": "The shipped Bespoke Nimble 9B v3 model (Qwen3.5-9B plus a "
-        "published LoRA adapter), served on one B300 GPU with no training on this "
-        "project's data and no worked examples. It reads the 11 frozen measurements "
-        "as text and picks the segmentation algorithm; the prompt offered four "
-        "choices (two algorithms, each with a default and a tight variant that this "
-        "project does not have), summed per algorithm. Parameters come from the "
-        "fixed recipe. Measured on HeLaCytoNuc only. The server used the shipped "
-        "attention backend but was launched with flashinfer autotuning and CUDA "
-        "graphs turned off so that it would start on this cluster.",
-        "nimble2choice": "The same Nimble model and measurements as above, with "
-        "the prompt rewritten to offer only this project's two algorithms "
-        "(components, watershed). Parameters come from the fixed recipe. Measured "
-        "on HeLaCytoNuc, Kromp and BBBC038, with the same server launch settings.",
-        "nimbleft": "The same Nimble model after fitting a new adapter on this "
-        "project's pilot (algorithm choice only), then frozen. The learning rate "
-        "and epoch were chosen on pilot validation fields; the pilot test fields "
-        "and the three panels were not used to fit or choose. It uses the "
-        "two-choice prompt and the same server launch settings, and takes its "
-        "parameters from the fixed recipe.",
+        "published LoRA adapter). We ran it on one B300 GPU. We did not train "
+        "it on the data of this project, and we gave it no worked examples. It reads "
+        "the 11 frozen measurements as text and picks the segmentation "
+        "algorithm. The prompt offered four choices: two algorithms, each with "
+        "a default variant and a tight variant. This project does not have the "
+        "variants, so we summed the choices for each algorithm. The "
+        "configuration comes from the fixed recipe. We ran it on HeLaCytoNuc "
+        "only. That run named three measurements wrongly (see the Nimble "
+        "note). We did not save its exact prompt, so we cannot repeat it. "
+        "The server used the shipped attention backend. We turned off "
+        "flashinfer autotuning and CUDA graphs. With them on, the server did not "
+        "start on this cluster.",
+        "nimble2choice": "The same Nimble model and measurements, with a new "
+        "prompt. The prompt offers only the two algorithms of this project "
+        "(components, watershed). The configuration comes from the fixed recipe. "
+        "We also ask the model if each field is in focus or out of focus, from "
+        "the same measurements. We ran it on every segmentation cohort and on "
+        "both focus sets, with the same server settings. Every measurement has "
+        "its correct name, in the order of the matrix columns.",
+        "nimbleft": "The same Nimble model after we fit two new adapters on the "
+        "pilot of this project. One adapter chooses the algorithm. The other "
+        "answers the focus question. Then we froze them. We chose the learning "
+        "rate and the epoch with pilot validation fields. We did not use the "
+        "pilot test fields or the three panels to fit or to choose. It uses "
+        "the two-choice prompt and the same server settings. Its configuration "
+        "comes from the fixed recipe.",
     }
 )
 PILOT_MODELS: tuple[str, ...] = (
@@ -148,6 +171,13 @@ PILOT_ARMS: tuple[str, ...] = (
     "nimbleft",
 )
 TABLE_MODELS = (*PILOT_MODELS, *PILOT_ARMS)
+NIMBLE_V2 = "coreweave-657"  # served again with the measurements named correctly
+GATE_RUN = "coreweave-655/focus-gate.json"
+# Where each Nimble arm's pilot focus score is saved; the algorithm scores are in
+# the pilot file next to it.
+PILOT_FOCUS_FILES = {
+    arm: f"{NIMBLE_V2}/pilot-{arm}-focus.json" for arm in ("nimble2choice", "nimbleft")
+}
 PILOT_ARM_FILES = (
     (
         ("tabdpt", "realmlp", "tabm"),
@@ -166,13 +196,13 @@ PILOT_ARM_FILES = (
     ),
     (
         ("nimble2choice",),
-        "coreweave-569/pilot-nimble2choice-metrics.json",
-        "coreweave-569/aits-nimble2choice-metrics.json",
+        f"{NIMBLE_V2}/pilot-nimble2choice-metrics.json",
+        f"{NIMBLE_V2}/aits-nimble2choice-metrics.json",
     ),
     (
         ("nimbleft",),
-        "coreweave-569/pilot-nimbleft-metrics.json",
-        "coreweave-569/aits-nimbleft-metrics.json",
+        f"{NIMBLE_V2}/pilot-nimbleft-metrics.json",
+        f"{NIMBLE_V2}/aits-nimbleft-metrics.json",
     ),
 )
 MITRA_REFIT_CHECK = "coreweave-570/refit-check.json"
@@ -202,7 +232,19 @@ class Reason(NamedTuple):
     why: str
 
 
-def _score_cell(value: str | float | tuple[str, float] | Reason) -> str:
+class Caveat(NamedTuple):
+    """A cell with a number that needs a warning beside it."""
+
+    number: float
+    why: str
+
+
+def _score_cell(value: str | float | tuple[str, float] | Reason | Caveat) -> str:
+    if isinstance(value, Caveat):
+        return (
+            f'<td class="caveat" data-value="{value.number!r}" '
+            f'title="{escape(value.why)}">{_number(value.number)}</td>'
+        )
     if isinstance(value, Reason):
         return (
             f'<td class="reason" title="{escape(value.why)}">{escape(value.text)}</td>'
@@ -218,7 +260,7 @@ def _score_cell(value: str | float | tuple[str, float] | Reason) -> str:
 def _table(
     title: str,
     headings: tuple[str, ...],
-    rows: Iterable[Iterable[str | float | tuple[str, float] | Reason]],
+    rows: Iterable[Iterable[str | float | tuple[str, float] | Reason | Caveat]],
     *,
     sort_column: int | None = None,
 ) -> str:
@@ -547,10 +589,43 @@ MODEL_LINKS: dict[str, tuple[tuple[str, str], ...]] = {
 }
 
 
+HF_REPO = "https://huggingface.co/d33bs/morphcerna"
+MODELS_OF_SAFE = {"realmlp": "RealMLP TD", "tabm": "TabM", "tabdpt": "TabDPT v1.3"}
+# Folder in the Hugging Face repository that holds each model's trained files.
+# Left out: models whose weights are upstream's (pretrained TabICL, shipped Nimble),
+# the library-only AutoSegment, and the mix, which is three other models. TabDPT's
+# folder holds our context rows only; its weights are upstream's.
+HF_FOLDERS = {
+    "fixed": "fixed",
+    "lightgbm": "lightgbm",
+    "catboost": "catboost",
+    "tabpfn": "tabpfn-context",
+    "kev3": "kev-fine-tuned",
+    "heads-only": "kev-frozen-backbone",
+    "kev-pointer": "kev-pointer",
+    "residual": "kev-residual",
+    "tabular-linear": "kev-residual",
+    "tabicl-validation-selected": "tabicl-fine-tuned",
+    "realmlp": "realmlp",
+    "tabm": "tabm",
+    "tabdpt": "tabdpt",
+    "mitra": "mitra-results",
+    "nimbleft": "nimble-fine-tuned-adapter",
+}
+
+
 def _model_links(model: str) -> str:
+    links = list(MODEL_LINKS[model])
+    if model in HF_FOLDERS:
+        links.append(
+            (
+                "Trained files on Hugging Face",
+                f"{HF_REPO}/tree/main/{HF_FOLDERS[model]}",
+            )
+        )
     anchors = " · ".join(
         f'<a href="{escape(url, quote=True)}">{escape(label)}</a>'
-        for label, url in MODEL_LINKS[model]
+        for label, url in links
     )
     return f'<span class="links">Learn more: {anchors}</span>'
 
@@ -598,12 +673,13 @@ def _overall_table(scores: dict) -> str:
     if any(row[-1] is None for row in rows):
         table += (
             "<p>A dash means the model has no focus step, so it has no "
-            "three-task score. Nimble chooses only the algorithm.</p>"
+            "three-task score.</p>"
         )
     return table
 
 
-def _focus_table(scores: dict) -> str:
+def _focus_table(scores: dict, extra: dict | None = None) -> str:
+    scores = {**scores, **(extra or {})}
     return _table(
         "Pilot: focus quality",
         (
@@ -630,7 +706,7 @@ def _focus_table(scores: dict) -> str:
                 ),
             )
             for model, score in scores.items()
-            if model in TABLE_MODELS and QC in score
+            if (model in TABLE_MODELS or model in (extra or {})) and QC in score
         ),
     )
 
@@ -870,7 +946,13 @@ def _lsfm_merged(runs: Path) -> dict:
     foundation = _json(runs / "coreweave-453/lsfm-foundation.json")["scores"]
     mitra = _json(runs / "coreweave-483/lsfm-mitra.json")["scores"]
     added = _json(runs / FILL_RUNS["lsfm"] / "fill-metrics.json")["scores"]
-    later = (foundation, mitra, added)
+    nimble = _json(runs / NIMBLE_V2 / "lsfm-focus.json")["scores"]
+    gate = _json(runs / GATE_RUN)["light_sheet"]
+    gated = {
+        "models": {"autosegment": gate["scores"]},
+        "defocus_errors": {"autosegment": gate["defocus_errors"]},
+    }
+    later = (foundation, mitra, added, nimble, gated)
     return {
         **scores,
         "models": {
@@ -924,6 +1006,13 @@ FOOTPRINT_PEAKS = (
     "coreweave-582/peaks.jsonl",
     "coreweave-583/peaks.jsonl",
 )
+# RealMLP, TabM and TabDPT were measured again from their pickle-free files; the
+# first measurements, from the pickles, stay in the files above for comparison.
+SAFE_SIZES = "coreweave-698/sizes.json"
+SAFE_PEAKS = "coreweave-698/peaks.jsonl"
+SAFE_EXPORT = "coreweave-697/models/export-receipt.json"
+SAFE_VERIFY = "coreweave-697/verify/verify-receipt.json"
+SAFE_FAMILIES = ("realmlp", "tabm", "tabdpt")
 TABICL_WEIGHTS = "coreweave-581/tabicl-weights.json"
 NIMBLE_GPU = "coreweave-569/nimble-gpu.json"
 # Models whose memory is read from earlier receipts of fresh CPU processes.
@@ -945,10 +1034,12 @@ def _size_text(size: float) -> str:
     return f"{size / GB:.1f} GB"
 
 
-def _peaks(runs: Path) -> dict[tuple[str, str], int]:
+def _peaks(
+    runs: Path, files: Iterable[str] = FOOTPRINT_PEAKS
+) -> dict[tuple[str, str], int]:
     """Read the peak memory of each fresh worker process, by model and task."""
     found: dict[tuple[str, str], int] = {}
-    for relative in FOOTPRINT_PEAKS:
+    for relative in files:
         for line in (runs / relative).read_text().splitlines():
             if not line.startswith("{"):  # Mitra's log lines share the file
                 continue
@@ -965,8 +1056,10 @@ def _memory(runs: Path, selected: dict[str, str]) -> dict[str, tuple[int, str]]:
     """Peak memory per model: bytes and the device the number was measured on."""
     peaks = _peaks(runs)
     memory: dict[str, tuple[int, str]] = {}
-    for family in ("tabdpt", "realmlp", "tabm", "mitra"):
-        memory[family] = (_worst(peaks, family, TASKS), "RAM")
+    memory["mitra"] = (_worst(peaks, "mitra", TASKS), "RAM")
+    safe = _peaks(runs, (SAFE_PEAKS,))
+    for family in SAFE_FAMILIES:
+        memory[family] = (_worst(safe, family, TASKS), "RAM")
     memory["tabicl-pretrained"] = (_worst(peaks, "tabicl-pretrained", TASKS), "RAM")
     # Validation kept the fitted weights for two tasks and the original for the third.
     memory["tabicl-validation-selected"] = (
@@ -1002,6 +1095,8 @@ def _footprints(runs: Path, selected: dict[str, str]) -> dict[str, dict]:
     """Storage and peak memory for every model that has both measured."""
     sizes = _json(runs / FOOTPRINT_SIZES)
     storage = {model: value["bytes"] for model, value in sizes.items()}
+    for family, value in _json(runs / SAFE_SIZES).items():
+        storage[family] = value["bytes"]
     chosen = set(selected.values())
     storage["composed"] = sum(storage[model] for model in chosen)
     memory = _memory(runs, selected)
@@ -1010,6 +1105,149 @@ def _footprints(runs: Path, selected: dict[str, str]) -> dict[str, dict]:
         for model in storage
         if model in memory
     }
+
+
+def _scientific(value: float) -> str:
+    return "0" if value == 0 else f"{value:.1e}"
+
+
+def _safe_rows(runs: Path) -> dict[str, dict]:
+    """What the pickle-free files weigh and how far they are from the pickles."""
+    export = _json(runs / SAFE_EXPORT)
+    verify = _json(runs / SAFE_VERIFY)
+    if verify["pickle_library_imported"]:
+        raise ValueError("the pickle-free check imported the pickle library")
+    old_sizes = _json(runs / FOOTPRINT_SIZES)
+    new_sizes = _json(runs / SAFE_SIZES)
+    old_peaks = _peaks(runs)
+    new_peaks = _peaks(runs, (SAFE_PEAKS,))
+    rows = {}
+    for family in SAFE_FAMILIES:
+        compared = [
+            task_result
+            for panel in verify["panels"].values()
+            for task_result in panel[family]["compared_with_pickle"].values()
+        ]
+        same = [
+            abs(
+                panel[family].get("chain_f1", panel[family].get("macro_f1"))
+                - panel[family].get(
+                    "chain_f1_from_pickle", panel[family].get("macro_f1_from_pickle")
+                )
+            )
+            <= SAME_SCORE
+            for panel in verify["panels"].values()
+        ]
+        context = [entry for entry in export if entry["family"] == family]
+        rows[family] = {
+            "disk": new_sizes[family]["bytes"],
+            "files": sum(entry["safetensors_bytes"] for entry in context),
+            "disk_pickle": old_sizes[family]["bytes"],
+            "memory": _worst(new_peaks, family, TASKS),
+            "memory_pickle": _worst(old_peaks, family, TASKS),
+            "difference": max(entry["max_abs_difference"] for entry in compared),
+            "flips": sum(entry["argmax_flips"] for entry in compared),
+            "rows": sum(entry["rows"] for entry in compared),
+            "panels_same": sum(same),
+            "panels": len(same),
+        }
+    return rows
+
+
+def _safe_table(runs: Path) -> str:
+    """The three models whose pickles were replaced, before and after."""
+    rows = _safe_rows(runs)
+    return _table(
+        "Pickle-free files compared with the pickles they replace",
+        (
+            "Model",
+            "Disk, safetensors",
+            "Disk, pickle",
+            "Peak memory, safetensors",
+            "Peak memory, pickle",
+            "Largest probability difference",
+            "Changed choices",
+            "Panel scores identical",
+        ),
+        (
+            (
+                MODELS_OF_SAFE[family],
+                (_size_text(row["disk"]), float(row["disk"])),
+                (_size_text(row["disk_pickle"]), float(row["disk_pickle"])),
+                (f"{_size_text(row['memory'])} RAM", float(row["memory"])),
+                (
+                    f"{_size_text(row['memory_pickle'])} RAM",
+                    float(row["memory_pickle"]),
+                ),
+                (_scientific(row["difference"]), float(row["difference"])),
+                f"{row['flips']} of {row['rows']}",
+                f"{row['panels_same']} of {row['panels']}",
+            )
+            for family, row in rows.items()
+        ),
+    )
+
+
+def _safe_rescore_table(runs: Path) -> str:
+    """Each frozen panel scored again from the pickle-free files."""
+    verify = _json(runs / SAFE_VERIFY)
+    names = {
+        "kromp": "Kromp chain F1",
+        "bbbc038": "BBBC038 chain F1",
+        "helacytonuc": "HeLaCytoNuc chain F1",
+        "lsfm": "Light-sheet focus macro F1",
+    }
+    rows = []
+    for panel, label in names.items():
+        for family in SAFE_FAMILIES:
+            entry = verify["panels"][panel][family]
+            new = entry.get("chain_f1", entry.get("macro_f1"))
+            old = entry.get("chain_f1_from_pickle", entry.get("macro_f1_from_pickle"))
+            rows.append((f"{MODELS_OF_SAFE[family]}: {label}", new, old, new - old))
+    return _table(
+        "The frozen panels, scored again from the pickle-free files",
+        ("Model and panel", "Score, safetensors", "Score, pickle", "Difference"),
+        rows,
+    )
+
+
+def _safe_note(runs: Path) -> str:
+    """Say what was done, what it proves, and what it does not."""
+    rows = _safe_rows(runs)
+    fields = rows["realmlp"]["rows"]
+    worst = max(row["difference"] for row in rows.values())
+    flips = sum(row["flips"] for row in rows.values())
+    same = all(row["panels_same"] == row["panels"] for row in rows.values())
+    if flips or not same:
+        raise ValueError("the pickle-free files do not reproduce the pickles")
+    dpt = rows["tabdpt"]
+    return (
+        "<p>A Python pickle can run code when you open it. For this reason, the "
+        "fitted files of RealMLP, TabM and TabDPT were not safe to share. We now "
+        "save each fitted model as two files. A <code>.safetensors</code> file "
+        "holds the numbers. A <code>.json</code> file holds the settings in plain "
+        "text. These files load without pytabkit. The check process never "
+        "imported it.</p>"
+        "<p>We predicted the four frozen panels from the new files alone. Then "
+        f"we compared the results with the predictions of the pickles for "
+        f"{fields} rows per model. The largest difference in any probability was "
+        f"{_scientific(worst)}. No choice changed, and every panel score is "
+        "identical.</p>"
+        "<p>RealMLP and TabM need only NumPy to run. Their peak memory fell "
+        f"from {_size_text(rows['realmlp']['memory_pickle'])} to "
+        f"{_size_text(rows['realmlp']['memory'])} (RealMLP) and from "
+        f"{_size_text(rows['tabm']['memory_pickle'])} to "
+        f"{_size_text(rows['tabm']['memory'])} (TabM).</p>"
+        "<p>The TabDPT files hold only the context rows. Its weights belong to "
+        "the upstream project (Apache-2.0), and we do not copy them. The file "
+        "records the hash of the upstream weights, and the loader refuses a "
+        f"different file. The disk size of TabDPT ({_size_text(dpt['disk'])}) "
+        "counts that upstream file once. Each of the three pickles held its own "
+        "copy.</p>"
+        f'<p>The files are in the <a href="{HF_REPO}">Hugging Face '
+        "repository</a>, with the loader in <code>code/safe_weights.py</code>. "
+        "We removed the old pickles from it.</p>"
+    )
 
 
 def _footprint_cells(footprint: dict | None) -> tuple:
@@ -1033,38 +1271,53 @@ def _footprint_note(runs: Path, footprints: dict) -> str:
     )
     pointer = _size_text(footprints["kev-pointer"]["memory"][0])
     text = (
-        "<p>Storage is the size of the files a model loads to make predictions: "
-        "weights, fitted files, and the context rows a model reads. It leaves "
-        "out training data and Python packages. Peak memory is the highest memory "
-        "of a fresh process that loads the model and predicts the pilot test "
-        "rows for one task; the table shows the largest of the three tasks. "
-        "Models that run on a GPU show GPU memory instead of RAM. Both are "
-        "measurements, not minimum requirements.</p>"
+        "<p>Storage is the size of the files that a model loads to make "
+        "predictions. These are the weights, the fitted files and the rows of "
+        "context that the model reads. It does not count training data or Python "
+        "packages.</p>"
+        "<p>Peak memory is the most memory that a fresh process uses when it "
+        "loads the model and predicts the pilot test rows for one task. The "
+        "table shows the largest of the three tasks. Models that run on a GPU "
+        "show GPU memory, not RAM. These numbers are measurements, not minimum "
+        "requirements.</p>"
     )
     text += (
-        "<p>Nimble's memory is the GPU memory its weights take, as the SGLang "
-        "server logged it. SGLang also reserves about "
-        f"{reserve:.0f} GB for its cache by default; that is not needed to run "
-        "the model.</p>"
+        "<p>The memory of Nimble is the GPU memory that its weights use, as the "
+        "SGLang server logged it. SGLang also reserves about "
+        f"{reserve:.0f} GB for its cache by default. Nimble does not need that "
+        "cache to run.</p>"
     )
     if len(kept) == 1:
         text += (
-            "<p>The fine-tuned TabICL checkpoints are larger on disk than the "
-            "pretrained one because they also store training state. Their "
-            f"weights alone are {_size_text(next(iter(kept)))} each, the same "
-            "as the pretrained weights.</p>"
+            "<p>The fine-tuned TabICL checkpoints take more disk space than the "
+            "pretrained one, because they also store training state. Their "
+            f"weights alone are {_size_text(next(iter(kept)))} each. This is the "
+            "same size as the pretrained weights.</p>"
         )
     text += (
-        "<p>Kev + trained residual and Kev prior, linear control reuse the Kev "
-        f"original pointer's forward pass, so they show its memory ({pointer}); "
-        "their own memory was not measured. AutoSegment's storage is the "
-        "cp-anywhere package itself, without the libraries it uses. Its memory is "
-        f"for the pilot fields and grows with image size, up to {_size_text(largest)} "
-        "on the largest panel. The validation-selected mix runs one model per task, "
-        "so its storage is the sum of those models and its memory is the "
-        "largest.</p>"
+        "<p>Kev + trained residual and Kev prior, linear control use the "
+        "prediction code of the original Kev pointer. They show its memory "
+        f"({pointer}). We did not measure their own memory.</p>"
+        "<p>The storage of AutoSegment is the cp-anywhere package, without the "
+        "libraries that it uses. Its memory is for the pilot fields. The memory "
+        f"grows with the image size, up to {_size_text(largest)} on the largest "
+        "panel.</p>"
+        "<p>The validation-selected mix runs one model per task. Its storage is "
+        "the sum of those models. Its memory is the largest of them.</p>"
     )
     return text
+
+
+def _autosegment_three_task(runs: Path, chain_f1: float) -> Caveat:
+    """AutoSegment has a focus gate and a segmentation score, nothing in between."""
+    gate = _json(runs / GATE_RUN)
+    focus = gate["pilot_test"]["overall"]["macro_f1"]
+    return Caveat(
+        mean((focus, chain_f1)),
+        "Two parts, not three: the mean of the focus gate's macro F1 "
+        f"({_number(focus)}) and AutoSegment's nucleus F1 ({_number(chain_f1)}). "
+        "It has no separate algorithm or configuration choice.",
+    )
 
 
 def _gaps_note(runs: Path) -> str:
@@ -1077,29 +1330,39 @@ def _gaps_note(runs: Path) -> str:
     again = aitslab["results"]["tabpfn"]
     same = abs(stored["chain_mean_f1"] - again["chain_mean_f1"]) < SAME_SCORE
     note = (
-        "<p>Every cell holds a score or says why it cannot. <em>n/a</em> means the "
-        "model has no such step: Nimble only picks the algorithm, and AutoSegment "
-        "makes no focus or configuration decisions. <em>not run</em> means the "
-        "four-choice Nimble prompt was only run on HeLaCytoNuc and its exact "
-        "wording was not saved, so it cannot be repeated on the other cohorts. "
+        "<p>Every cell holds a score or gives the reason why it cannot. The "
+        "words <em>not run</em> mean this: we ran the four-choice Nimble prompt "
+        "only on HeLaCytoNuc, and we did not save its exact wording. We cannot "
+        "repeat it on the other cohorts. The two-choice Nimble rows replace it. "
         "Point at a cell to read its reason.</p>"
-        "<p>Models were added to the cohorts they had not been run on with the "
-        "same procedure as before. First, the procedure was run again on "
-        "Aitslab, where the predictions were already stored. Kev fine-tuned, Kev "
-        "frozen backbone and both TabICL models matched the stored predictions to "
-        f"within {exact:.0e}. TabPFN did not match: its re-run differs from the "
-        f"stored predictions by up to {known['tabpfn']:.3f} in probability"
-        f"{', but the chain F1 is the same' if same else ' and the chain F1 changed'}"
+        "<p>Nimble answers two questions: which algorithm, and in focus or out "
+        "of focus. Its three-task score uses the configuration of the fixed "
+        "recipe.</p>"
+        "<p>AutoSegment has no focus rule of its own, so it gets a one-number "
+        "gate on the focus score. We fitted the gate on the pilot training "
+        "wells. The gate chose the same threshold as the focus step of the "
+        "fixed recipe. As a result, the focus scores of AutoSegment equal the "
+        "focus scores of the fixed recipe. The three-task score of AutoSegment "
+        "has only two parts: the gate and its nucleus F1. The table marks this. "
+        "Point at the cell to read how.</p>"
+        "<p>We added models to cohorts that they had not run on, with the same "
+        "procedure as before. First, we ran the procedure again on Aitslab, "
+        "where we already had stored predictions. Kev fine-tuned, Kev frozen "
+        "backbone and both TabICL models matched the stored predictions to "
+        f"within {exact:.0e}.</p>"
+        "<p>TabPFN did not match. Its new run differs from the stored "
+        f"predictions by up to {known['tabpfn']:.3f} in probability"
+        f"{', but the chain F1 is the same' if same else ', and the chain F1 changed'}"
         f" ({_number(stored['chain_mean_f1'])} stored, "
-        f"{_number(again['chain_mean_f1'])} re-run). The cause was not found. The "
-        "same TabPFN procedure does reproduce the stored pilot predictions "
-        "exactly, so Kromp, BBBC038v1 and HeLaCytoNuc use the re-run, and Aitslab "
-        "keeps its stored TabPFN.</p>"
-        "<p>Kev + trained residual and Kev prior, linear control were scored on "
-        "the pilot test fields by an earlier run, using the same frozen "
-        "correction. Those test fields had been looked at before, so treat the "
-        "two rows as diagnostic. On Aitslab the same frozen correction was "
-        "applied with no refitting.</p>"
+        f"{_number(again['chain_mean_f1'])} new run). We did not find the "
+        "cause. The same TabPFN procedure does reproduce the stored pilot "
+        "predictions exactly. So Kromp, BBBC038v1 and HeLaCytoNuc use the new "
+        "run, and Aitslab keeps its stored TabPFN.</p>"
+        "<p>An earlier run scored Kev + trained residual and Kev prior, linear "
+        "control on the pilot test fields, with the same frozen correction. We "
+        "had looked at those test fields before. Treat these two rows as "
+        "diagnostic. On Aitslab, we applied the same frozen correction with no "
+        "refitting.</p>"
     )
     return note
 
@@ -1127,11 +1390,183 @@ def _summary_inputs(
     return three_task, chain
 
 
-NO_FOCUS = "Nimble only picks the algorithm; it has no focus step to score."
-NO_DECISIONS = (
-    "AutoSegment is a segmentation baseline: it makes no focus or "
-    "configuration decisions to score."
+# The total score: half the overall score, a quarter storage, a quarter memory.
+TOTAL_WEIGHTS = {"score": 0.5, "storage": 0.25, "memory": 0.25}
+
+
+def _cost_credit(costs: dict[str, float]) -> dict[str, float]:
+    """1 for the smallest cost and 0 for the largest, on a log scale."""
+    if not costs:
+        return {}
+    if any(cost <= 0 for cost in costs.values()):
+        raise ValueError("a cost must be a positive size")
+    logs = {key: math.log10(cost) for key, cost in costs.items()}
+    low, high = min(logs.values()), max(logs.values())
+    if high == low:
+        return dict.fromkeys(logs, 1.0)
+    return {key: 1 - (value - low) / (high - low) for key, value in logs.items()}
+
+
+def _total_scores(three_task: dict, footprints: dict) -> dict:
+    """Overall score, storage and peak memory in one number per model.
+
+    Only models with both a three-task score and a measured size get one. The
+    credits are relative to the other models in that set.
+    """
+    keys = [
+        key for key in MODELS if key in footprints and three_task.get(key) is not None
+    ]
+    storage = _cost_credit({key: footprints[key]["storage"] for key in keys})
+    memory = _cost_credit({key: footprints[key]["memory"][0] for key in keys})
+    totals: dict[str, float | Caveat] = {}
+    for key in keys:
+        overall = three_task[key]
+        number = overall.number if isinstance(overall, Caveat) else overall
+        total = (
+            TOTAL_WEIGHTS["score"] * number
+            + TOTAL_WEIGHTS["storage"] * storage[key]
+            + TOTAL_WEIGHTS["memory"] * memory[key]
+        )
+        totals[key] = (
+            Caveat(total, overall.why) if isinstance(overall, Caveat) else total
+        )
+    return totals
+
+
+def _total_cell(model: str, totals: dict, three_task: dict) -> str | Reason | Caveat:
+    if model in totals:
+        total = totals[model]
+        return total if isinstance(total, Caveat) else _number(total)
+    if three_task.get(model) is None:
+        return _summary_cell(model, "three_task", None)  # not run, with its reason
+    return Reason("—", "No storage or memory was measured for this model.")
+
+
+def _total_note(three_task: dict, footprints: dict) -> str:
+    keys = list(_total_scores(three_task, footprints))
+    low = {
+        "storage": min(footprints[key]["storage"] for key in keys),
+        "memory": min(footprints[key]["memory"][0] for key in keys),
+    }
+    high = {
+        "storage": max(footprints[key]["storage"] for key in keys),
+        "memory": max(footprints[key]["memory"][0] for key in keys),
+    }
+    share = {name: f"{weight:.0%}" for name, weight in TOTAL_WEIGHTS.items()}
+    return (
+        "<p>The total score puts the overall score, the storage and the peak "
+        f"memory into one number. It is {share['score']} the pilot three-task "
+        f"score, {share['storage']} a storage credit and {share['memory']} a "
+        "memory credit. Higher is better.</p>"
+        "<p>The smallest storage gets a credit of 1 and the largest gets 0. "
+        "The credit for the sizes in between follows a log scale, so each step "
+        "of ten times more storage costs the same. Storage runs from "
+        f"{_size_text(low['storage'])} to {_size_text(high['storage'])}. The "
+        "memory credit works the same way. Peak memory runs from "
+        f"{_size_text(low['memory'])} to {_size_text(high['memory'])}.</p>"
+        "<p>The credits compare only the models in this table. The total score "
+        "changes if we add a model with a new smallest or largest size. The "
+        "weights are our choice, and other weights give another order. The "
+        "table treats GPU memory (Nimble) and RAM as the same kind of number. "
+        "A small model with a middle score can beat a large model with a top "
+        "score. The AutoSegment total uses its two-part score. Models with no "
+        "overall score have no total score.</p>"
+    )
+
+
+# Twenty colours picked to be far apart from each other (CIELAB distance of at
+# least 28) and to stand out against the dark page. One per model in the plots.
+PLOT_COLORS = (
+    "#fac32e",
+    "#ec2efa",
+    "#2ec3fa",
+    "#2efa2e",
+    "#fb607f",
+    "#2efac3",
+    "#d69af4",
+    "#e9c5a5",
+    "#baef6c",
+    "#fa722e",
+    "#2e8dfa",
+    "#a5e9e0",
+    "#fb60c7",
+    "#fafa2e",
+    "#e9a5c0",
+    "#3eea77",
+    "#fcee92",
+    "#d48754",
+    "#aae9a5",
+    "#a5aee9",
 )
+PLOT_TASKS = (
+    ("overall", "Overall score"),
+    ("focus", "Focus macro F1"),
+    ("algorithm", "Algorithm F1"),
+    ("configuration", "Configuration F1"),
+)
+
+
+def _plot_data(
+    pilot: dict, three_task: dict, footprints: dict, gate: dict | None = None
+) -> dict:
+    """Points for the 2D plots: one model per point, with its scores and cost.
+
+    Each plot puts a score against storage or against peak memory. The same
+    models appear in every plot; a model without a score for a task is left out
+    of that plot. Every number is read from the tables, except the total score,
+    which comes from the same function as the table's total column.
+    """
+    gate = gate or {}
+    totals = _total_scores(three_task, footprints)
+    models = []
+    keys = [
+        key
+        for key in MODELS
+        if key in footprints and (key in pilot or key in gate) and key in three_task
+    ]
+    if len(keys) > len(PLOT_COLORS):
+        raise ValueError("more models than plot colours")
+    for key, color in zip(keys, PLOT_COLORS, strict=False):
+        focus = algorithm = configuration = None
+        if key in pilot:
+            focus, algorithm, configuration, _ = _pilot_components(pilot[key])
+        elif key in gate:
+            focus = float(gate[key]["overall"]["macro_f1"])
+        overall = three_task[key]
+        note = ""
+        if isinstance(overall, Caveat):
+            note, overall = overall.why, overall.number
+        memory, device = footprints[key]["memory"]
+        storage = footprints[key]["storage"]
+        models.append(
+            {
+                "key": key,
+                "label": MODELS[key][0],
+                "color": color,
+                "scores": {
+                    "overall": overall,
+                    "focus": focus,
+                    "algorithm": algorithm,
+                    "configuration": configuration,
+                },
+                "total": _value_of(totals[key]),
+                "storage": storage,
+                "storage_text": _size_text(storage),
+                "memory": memory,
+                "memory_text": f"{_size_text(memory)} {device}",
+                "gpu": device == "GPU",
+                "note": note,
+            }
+        )
+    return {"tasks": [list(task) for task in PLOT_TASKS], "models": models}
+
+
+def _plot_json(data: dict) -> str:
+    """JSON that is safe to place inside a script element."""
+    text = json.dumps(data, allow_nan=False, separators=(",", ":"))
+    return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
+
 NOT_REPEATABLE = (
     "The four-choice prompt was only run on HeLaCytoNuc. Its exact wording was "
     "not saved, so it cannot be repeated on this cohort. The two-choice rows "
@@ -1139,30 +1574,25 @@ NOT_REPEATABLE = (
 )
 # Cells that cannot hold a number, with the reason. Every other cell must.
 NO_NUMBER: dict[str, dict[str, tuple[str, str]]] = {
-    "nimble": {
-        "three_task": ("n/a", NO_FOCUS),
-        "light_sheet": ("n/a", NO_FOCUS),
-        "pilot": ("not run", NOT_REPEATABLE),
-        "aitslab": ("not run", NOT_REPEATABLE),
-        "kromp": ("not run", NOT_REPEATABLE),
-        "bbbc038": ("not run", NOT_REPEATABLE),
-    },
-    "nimble2choice": {
-        "three_task": ("n/a", NO_FOCUS),
-        "light_sheet": ("n/a", NO_FOCUS),
-    },
-    "nimbleft": {
-        "three_task": ("n/a", NO_FOCUS),
-        "light_sheet": ("n/a", NO_FOCUS),
-    },
-    "autosegment": {
-        "three_task": ("n/a", NO_DECISIONS),
-        "light_sheet": ("n/a", NO_DECISIONS),
-    },
+    "nimble": dict.fromkeys(
+        ("three_task", "pilot", "aitslab", "kromp", "bbbc038", "light_sheet"),
+        ("not run", NOT_REPEATABLE),
+    ),
 }
 
 
-def _summary_cell(model: str, column: str, value: float | None) -> str | Reason:
+def _value_of(cell: float | Caveat | None) -> float:
+    """The number in a summary cell, for ordering; no number sorts last."""
+    if isinstance(cell, Caveat):
+        return cell.number
+    return cell or 0.0
+
+
+def _summary_cell(
+    model: str, column: str, value: float | Caveat | None
+) -> str | Reason | Caveat:
+    if isinstance(value, Caveat):
+        return value
     if value is not None:
         return _number(value)
     reason = NO_NUMBER.get(model, {}).get(column)
@@ -1176,6 +1606,7 @@ def _summary_table(
 ) -> str:
     """One row per model and one column per cohort; empty cells say why."""
     focus = {model: score["macro_f1"] for model, score in light_sheet.items()}
+    totals = _total_scores(three_task, footprints)
     rows = []
     for model in MODELS:
         scores = [chain[cohort].get(model) for cohort, _ in SUMMARY_CHAIN_COHORTS]
@@ -1188,7 +1619,7 @@ def _summary_table(
         *(cohort for cohort, _ in SUMMARY_CHAIN_COHORTS),
         "light_sheet",
     )
-    rows.sort(key=lambda row: (-row[2], -(row[1][0] or 0.0), MODELS[row[0]][0]))
+    rows.sort(key=lambda row: (-row[2], -_value_of(row[1][0]), MODELS[row[0]][0]))
     return _table(
         "All cohorts in one table",
         (
@@ -1199,6 +1630,7 @@ def _summary_table(
             "Cohorts scored (of 6)",
             "Storage",
             "Peak memory",
+            "Total score (with storage and memory)",
         ),
         (
             (
@@ -1209,6 +1641,7 @@ def _summary_table(
                 ),
                 str(cohorts),
                 *_footprint_cells(footprints.get(model)),
+                _total_cell(model, totals, three_task),
             )
             for model, values, cohorts in rows
         ),
@@ -1313,23 +1746,23 @@ def _foundation_arms(runs: Path, panel: str) -> dict:
 NIMBLE_RUNS = {
     "helacytonuc": {
         "nimble": "coreweave-521/nimble-metrics.json",
-        "nimble2choice": "coreweave-522/nimble2choice-metrics.json",
-        "nimbleft": "coreweave-563/helacytonuc-nimbleft-metrics.json",
+        "nimble2choice": f"{NIMBLE_V2}/helacytonuc-nimble2choice-metrics.json",
+        "nimbleft": f"{NIMBLE_V2}/helacytonuc-nimbleft-metrics.json",
     },
     "kromp": {
-        "nimble2choice": "coreweave-562/kromp-nimble2choice-metrics.json",
-        "nimbleft": "coreweave-563/kromp-nimbleft-metrics.json",
+        "nimble2choice": f"{NIMBLE_V2}/kromp-nimble2choice-metrics.json",
+        "nimbleft": f"{NIMBLE_V2}/kromp-nimbleft-metrics.json",
     },
     "bbbc038": {
-        "nimble2choice": "coreweave-562/bbbc038-nimble2choice-metrics.json",
-        "nimbleft": "coreweave-563/bbbc038-nimbleft-metrics.json",
+        "nimble2choice": f"{NIMBLE_V2}/bbbc038-nimble2choice-metrics.json",
+        "nimbleft": f"{NIMBLE_V2}/bbbc038-nimbleft-metrics.json",
     },
 }
-NIMBLE_TRAINING_DIR = "coreweave-561"
+NIMBLE_TRAINING_DIR = "coreweave-654"
 SAME_SHARE = 1e-9  # accuracy and label share are the same number
 NIMBLE_ANSWERS = {
-    "shipped": "coreweave-562/answers-shipped-{panel}.json",
-    "fine-tuned": "coreweave-563/answers-ft-{panel}.json",
+    "shipped": f"{NIMBLE_V2}/answers-shipped-{{panel}}.json",
+    "fine-tuned": f"{NIMBLE_V2}/answers-ft-{{panel}}.json",
 }
 PANEL_NAMES = {
     "helacytonuc": "HeLaCytoNuc",
@@ -1365,7 +1798,88 @@ def _nimble_training(runs: Path) -> dict:
         "validation_accuracy": chosen["val_accuracy"],
         # ALGORITHMS lists components first, so label 0 is the components share.
         "components_share": validation["label_counts"][0] / validation["rows"],
+        "focus": _nimble_focus_training(folder / "focus"),
     }
+
+
+# The first Nimble runs (measurements named in the wrong order), by cohort:
+# (shipped model's metrics, fine-tuned model's metrics).
+NIMBLE_FIRST_RUNS = {
+    "pilot": (
+        "coreweave-569/pilot-nimble2choice-metrics.json",
+        "coreweave-569/pilot-nimbleft-metrics.json",
+    ),
+    "aits": (
+        "coreweave-569/aits-nimble2choice-metrics.json",
+        "coreweave-569/aits-nimbleft-metrics.json",
+    ),
+    "kromp": (
+        "coreweave-562/kromp-nimble2choice-metrics.json",
+        "coreweave-563/kromp-nimbleft-metrics.json",
+    ),
+    "bbbc038": (
+        "coreweave-562/bbbc038-nimble2choice-metrics.json",
+        "coreweave-563/bbbc038-nimbleft-metrics.json",
+    ),
+    "helacytonuc": (
+        "coreweave-522/nimble2choice-metrics.json",
+        "coreweave-563/helacytonuc-nimbleft-metrics.json",
+    ),
+}
+
+
+SAME = 1e-12  # scores this close count as equal
+
+
+def _chain_f1(payload: dict, arm: str) -> float:
+    """Chain F1 from either layout: a pilot receipt or a panel receipt."""
+    score = payload["results"][arm]
+    score = score.get(SEG, score)
+    return float(score["chain_mean_f1"])
+
+
+def _names_changed_nothing(runs: Path) -> bool:
+    """Whether the corrected Nimble algorithm scores equal the first runs' scores."""
+    for cohort, files in NIMBLE_FIRST_RUNS.items():
+        for arm, first in zip(("nimble2choice", "nimbleft"), files, strict=True):
+            again = _json(runs / NIMBLE_V2 / f"{cohort}-{arm}-metrics.json")
+            if abs(_chain_f1(_json(runs / first), arm) - _chain_f1(again, arm)) > SAME:
+                return False
+    return True
+
+
+def _nimble_focus_training(folder: Path) -> dict:
+    """The focus adapter's saved selection and the rows it saw."""
+    chosen = _json(folder / "ft/selection.json")["selected"]
+    splits = _json(folder / "data/manifest.json")["splits"]
+    return {
+        "train_rows": splits["train"]["rows"],
+        "validation_rows": splits["validation"]["rows"],
+        "learning_rate": chosen["lr"],
+        "epoch": chosen["epoch"],
+        "validation_accuracy": chosen["val_accuracy"],
+    }
+
+
+def _focus_answers(runs: Path) -> str:
+    """What Nimble said to the focus question, counted from its saved answers."""
+    pilot = {
+        arm: _json(runs / PILOT_FOCUS_FILES[arm])["answer_counts"][arm]
+        for arm in PILOT_FOCUS_FILES
+    }
+    sweep = _json(runs / NIMBLE_V2 / "lsfm-focus.json")["answer_counts"]
+
+    def said(counts: dict) -> str:
+        return (
+            f"{counts['in_focus']} in focus and {counts['out_of_focus']} out of focus"
+        )
+
+    names = {"nimble2choice": "The shipped model", "nimbleft": "The fine-tuned model"}
+    return " ".join(
+        f"{names[arm]} put {said(pilot[arm])} among the pilot test fields. "
+        f"It put {said(sweep[arm])} among the light-sheet planes."
+        for arm in PILOT_FOCUS_FILES
+    )
 
 
 def _nimble_answers(runs: Path) -> dict[str, dict[str, Counter]]:
@@ -1388,7 +1902,13 @@ def _all_one_choice(counts: dict[str, Counter]) -> str | None:
     return choices.pop() if len(choices) == 1 else None
 
 
-def _nimble_note(panels: dict, training: dict, answers: dict) -> str:
+def _nimble_note(
+    panels: dict,
+    training: dict,
+    answers: dict,
+    focus: str = "",
+    unchanged: bool | None = None,
+) -> str:
     """Explain the Nimble rows using only their own saved numbers and answers."""
     shipped = {name: panels[name]["nimble2choice"] for name in PANEL_NAMES}
     four = panels["helacytonuc"]["nimble"]
@@ -1400,12 +1920,35 @@ def _nimble_note(panels: dict, training: dict, answers: dict) -> str:
         f"{panels[name]['fixed']['algorithm_top1']:.1%}" for name in PANEL_NAMES
     )
     text = (
-        "<p>Nimble rows. The shipped model, with no training and no worked "
-        "examples, picked the algorithm that scored best on "
-        f"{four['algorithm_top1']:.1%} of HeLaCytoNuc fields with the four-choice "
-        f"prompt. With the two-choice prompt it did so on {best} fields; the "
-        f"fixed recipe did so on {fixed}. Every Nimble row takes its parameters "
-        "from the fixed recipe, so any gap comes from the algorithm choice.</p>"
+        "<p><strong>Correction.</strong> Our first Nimble runs gave the model "
+        "three measurement names in the wrong order. We called the focus score "
+        "the blur local scale. We called the local focus score the correlation. "
+        "We called the correlation the focus score. The error was in our prompt "
+        "code, not in Nimble.</p>"
+        "<p>We ran every Nimble row again with the right names, except the "
+        "four-choice row. We also trained the fine-tuned adapters again. We "
+        "cannot repeat the four-choice HeLaCytoNuc run, because we did not save "
+        "its exact wording. It probably used the same wrong names.</p>"
+        + (
+            ""
+            if unchanged is None
+            else (
+                "<p>The new algorithm scores equal the first scores to every "
+                "digit on all five segmentation cohorts, for both models. Each "
+                "model gives one answer on every field, so the scores cannot "
+                "change. The focus scores are new.</p>"
+                if unchanged
+                else "<p>The new algorithm scores differ from the first scores. "
+                "The table shows the new scores.</p>"
+            )
+        )
+        + "<p>Nimble rows. The shipped model had no training and no worked "
+        "examples. With the four-choice prompt, it picked the best-scoring "
+        f"algorithm on {four['algorithm_top1']:.1%} of HeLaCytoNuc fields. With "
+        f"the two-choice prompt, it did so on {best} fields. The fixed recipe "
+        f"did so on {fixed} of those fields, in the same order. Every Nimble row "
+        "takes its configuration from the fixed recipe. So any gap comes from the "
+        "algorithm choice.</p>"
     )
     only = _all_one_choice(answers["shipped"])
     if only:
@@ -1415,37 +1958,47 @@ def _nimble_note(panels: dict, training: dict, answers: dict) -> str:
             "three panels, whatever the measurements were.</p>"
         )
     text += (
-        "<p>The fine-tuned row starts from the same model and fits a new adapter "
-        f"on {training['train_rows']} pilot training fields (algorithm choice "
-        f"only). It chose learning rate {training['learning_rate']:g} and epoch "
-        f"{training['epoch']} on {training['validation_rows']} pilot validation "
-        "fields. The pilot test fields and the three panels were not used to fit "
-        "or choose.</p>"
+        "<p>The fine-tuned row starts from the same model. We fit a new adapter "
+        "(a small set of added weights) on "
+        f"{training['train_rows']} pilot training fields. This adapter chooses "
+        f"the algorithm only. We chose learning rate {training['learning_rate']:g} "
+        f"and epoch {training['epoch']} with {training['validation_rows']} pilot "
+        "validation fields. We did not use the pilot test fields or the three "
+        "panels to fit or to choose.</p>"
+        "<p>A second adapter answers the focus question. We fit it on "
+        f"{training['focus']['train_rows']} pilot training wells. We chose "
+        f"learning rate {training['focus']['learning_rate']:g} and epoch "
+        f"{training['focus']['epoch']} with "
+        f"{training['focus']['validation_rows']} validation wells. The "
+        f"validation accuracy was {training['focus']['validation_accuracy']:.1%}. "
+        + focus
+        + "</p>"
     )
     pairs = [panels[name]["nimbleft"]["paired_vs_fixed"] for name in PANEL_NAMES]
     if all(pair["gain"] == pair["loss"] == 0 for pair in pairs):
         total = sum(pair["tie"] for pair in pairs)
         text += (
-            "<p>It scored exactly the same as the fixed recipe on all "
-            f"{total} fields of the three panels.</p>"
+            "<p>The fine-tuned model scored exactly the same as the fixed recipe "
+            f"on all {total} fields of the three panels.</p>"
         )
     kept = _all_one_choice(answers["fine-tuned"])
     if kept:
-        text += f"<p>It answered {kept} on every one of those fields. "
+        text += (
+            f"<p>The fine-tuned model answered {kept} on every one of those fields. "
+        )
         gap = abs(training["validation_accuracy"] - training["components_share"])
         if gap < SAME_SHARE:
             text += (
                 f"Its validation accuracy ({training['validation_accuracy']:.1%}) "
                 "equals the share of validation fields where components is best "
-                f"({training['components_share']:.1%}), so it learned the common "
-                "answer, not a rule for telling fields apart. "
+                f"({training['components_share']:.1%}). So it learned the common "
+                "answer. It did not learn a rule that tells fields apart. "
             )
         text += "</p>"
     text += (
-        "<p>The server kept the shipped attention backend but ran with "
-        "flashinfer autotuning and CUDA graphs off; those settings are not "
-        "expected to change answers, and this was not tested. Each row is one "
-        "run.</p>"
+        "<p>The server kept the shipped attention backend. It ran with flashinfer "
+        "autotuning and CUDA graphs off. We do not expect these settings to "
+        "change the answers, but we did not test this. Each row is one run.</p>"
     )
     return text
 
@@ -1470,6 +2023,11 @@ def _pilot_arms(
             if rows != [row["image_id"] for row in pilot_fixed["per_field"]]:
                 raise ValueError(f"{arm} was scored on different pilot fields")
             pilot[arm] = receipt["results"][arm]
+            if arm in PILOT_FOCUS_FILES:  # Nimble also answers the focus question
+                focus = _json(runs / PILOT_FOCUS_FILES[arm])
+                if focus["test_table_sha256"] != test_sha:
+                    raise ValueError(f"{arm} focus used a different pilot test table")
+                pilot[arm] = {**pilot[arm], QC: focus["results"][arm][QC]}
             external[arm] = results[arm]
     return pilot, external
 
@@ -1477,21 +2035,22 @@ def _pilot_arms(
 def _later_arms_note(pilot: dict, external: dict, refit: dict) -> str:
     """Say how the later arms were added, using only their saved numbers."""
     text = (
-        "<p>TabDPT, RealMLP, TabM, Mitra-v2 and the two Nimble rows were added to "
-        "the pilot and Aitslab results after the first release. They use the same "
-        "pilot test fields, Aitslab fields and metrics as every other row. The "
-        "tabular models were fitted on the pilot training rows only. Nimble "
-        "chooses only the algorithm; its parameters come from the fixed recipe.</p>"
+        "<p>After the first release, we added TabDPT, RealMLP, TabM, Mitra-v2 "
+        "and the two Nimble rows to the pilot and Aitslab results. They use the "
+        "same pilot test fields, Aitslab fields and metrics as every other row. "
+        "We fitted the tabular models on the pilot training rows only. Nimble "
+        "chooses the algorithm and the focus. Its configuration comes from the "
+        "fixed recipe.</p>"
     )
     same = {
         task: refit["tasks"][task]["same_choice_share"]
         for task in ("algorithm_selection", "parameter_configuration")
     }
     text += (
-        "<p>The first Mitra-v2 fit was not saved, so it was fitted again for these "
-        f"rows. On {refit['panel'].title()}, the refit made the same algorithm "
-        f"choice as the first fit on {same['algorithm_selection']:.0%} of fields "
-        "and the same configuration choice on "
+        "<p>We did not save the first Mitra-v2 fit, so we fitted it again for "
+        f"these rows. On {refit['panel'].title()}, the new fit made the same "
+        f"algorithm choice as the first fit on {same['algorithm_selection']:.0%} "
+        "of the fields. It made the same configuration choice on "
         f"{same['parameter_configuration']:.0%}.</p>"
     )
     tabular = {
@@ -1500,10 +2059,10 @@ def _later_arms_note(pilot: dict, external: dict, refit: dict) -> str:
     if len({round(value, 9) for value in tabular.values()}) == 1:
         count = external["tabdpt"]["n"]
         text += (
-            f"<p>On Aitslab ({count} fields) TabDPT, RealMLP and TabM all scored "
-            f"{next(iter(tabular.values())):.3f}. Their probabilities differ, but "
-            "they made the same algorithm and configuration choices on every "
-            "field.</p>"
+            f"<p>On Aitslab ({count} fields), TabDPT, RealMLP and TabM all "
+            f"scored {next(iter(tabular.values())):.3f}. Their probabilities "
+            "differ, but they made the same algorithm and configuration choices "
+            "on every field.</p>"
         )
     return text
 
@@ -1616,7 +2175,11 @@ def _fresh_panels(runs: Path, arms: dict, pilot_seg: dict, external: dict) -> di
         "lsfm_focus_table": _lsfm_table(runs),
         **chains,
         "nimble_note": _nimble_note(
-            panel_scores, _nimble_training(runs), _nimble_answers(runs)
+            panel_scores,
+            _nimble_training(runs),
+            _nimble_answers(runs),
+            _focus_answers(runs),
+            _names_changed_nothing(runs),
         ),
         "kromp_fields": panel_scores["kromp"]["fixed"]["n"],
         "bbbc038_fields": panel_scores["bbbc038"]["fixed"]["n"],
@@ -1682,16 +2245,33 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
     arms = _autosegment_arms(runs, fresh_fixed)
     pilot_seg["autosegment"] = arms["pilot"]
     external_seg = {**external_all, "autosegment": arms["aitslab"]}
+    three_task, chain_f1 = _summary_inputs(
+        pilot_all, pilot_seg, external_seg, _fresh_panel_scores(runs), arms
+    )
+    three_task["autosegment"] = _autosegment_three_task(
+        runs, arms["pilot"]["chain_mean_f1"]
+    )
     return {
         "model_definitions": _model_definitions(),
         "summary_table": _summary_table(
-            *_summary_inputs(
-                pilot_all, pilot_seg, external_seg, _fresh_panel_scores(runs), arms
-            ),
+            three_task,
+            chain_f1,
             _lsfm_merged(runs)["models"],
             footprints,
         ),
         "footprint_note": _footprint_note(runs, footprints),
+        "total_note": _total_note(three_task, footprints),
+        "plot_data": _plot_json(
+            _plot_data(
+                pilot_all,
+                three_task,
+                footprints,
+                {"autosegment": _json(runs / GATE_RUN)["pilot_test"]},
+            )
+        ),
+        "safe_note": _safe_note(runs),
+        "safe_table": _safe_table(runs),
+        "safe_rescore_table": _safe_rescore_table(runs),
         "gaps_note": _gaps_note(runs),
         "overall_table": _overall_table(pilot_all),
         "later_arms_note": _later_arms_note(
@@ -1700,7 +2280,9 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
         "autosegment_overall": _autosegment_overall(
             arms, pilot_seg, _fresh_panel_scores(runs)
         ),
-        "focus_table": _focus_table(pilot_all),
+        "focus_table": _focus_table(
+            pilot_all, {"autosegment": {QC: _json(runs / GATE_RUN)["pilot_test"]}}
+        ),
         "algorithm_tables": _segmentation_tables(
             pilot_seg, external_all, "algorithm_selection"
         ),

@@ -13,19 +13,20 @@ from pathlib import Path
 import httpx  # ty: ignore[import-not-found]
 import numpy as np
 
-from experiments.nimble_prompt import request
+from experiments.nimble_prompt import focus_request, request
 
 
 def score(args: argparse.Namespace) -> None:
     """Score every field in the panel inputs and write the raw answers."""
     with np.load(args.inputs, allow_pickle=False) as data:
-        rows = data["algorithm_selection"]
+        rows = data[args.task]
+    build = {"algorithm_selection": request, "image_qc": focus_request}[args.task]
     answers = {}
     with httpx.Client(timeout=180) as client:
         if client.get(f"{args.url}/health").status_code != httpx.codes.OK:
             raise RuntimeError("server is not healthy")
         for index, row in enumerate(rows):
-            payload = {"model": "nimble-latest", **request(row.tolist())}
+            payload = {"model": "nimble-latest", **build(row.tolist())}
             started = time.monotonic()
             response = client.post(f"{args.url}/v1/systemone", json=payload)
             response.raise_for_status()
@@ -39,7 +40,13 @@ def score(args: argparse.Namespace) -> None:
             {
                 "baseline": args.label,
                 "model_revision": json.loads(args.ready.read_text()),
-                "prompt": "two real algorithm choices (components, watershed)",
+                "task": args.task,
+                "prompt": {
+                    "algorithm_selection": (
+                        "two real algorithm choices (components, watershed)"
+                    ),
+                    "image_qc": "two focus choices (in-focus, out-of-focus)",
+                }[args.task],
                 "state_format": "named measurement list from the frozen 11 features",
                 "requests": answers,
             },
@@ -57,6 +64,11 @@ def main() -> None:
     parser.add_argument("--ready", type=Path, required=True)
     parser.add_argument("--label", required=True)
     parser.add_argument("--url", default="http://127.0.0.1:8000")
+    parser.add_argument(
+        "--task",
+        choices=("algorithm_selection", "image_qc"),
+        default="algorithm_selection",
+    )
     score(parser.parse_args())
 
 

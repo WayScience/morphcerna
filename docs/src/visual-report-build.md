@@ -52,3 +52,9 @@ The `publish results` workflow builds the homepage on pull requests. It deploys 
 1. Review and land the report source and `docs/report-data/full-results.json.gz` on `main`.
 1. Confirm the intended site visibility before enabling Pages. A private repository does not make its Pages site private. Check [Pages eligibility](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) and [private-site requirements](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/changing-the-visibility-of-your-github-pages-site). In Settings → Pages, choose GitHub Actions as the source.
 1. Push to `main`, or run `publish results` from `main` (`gh workflow run publish-docs.yml --ref main`). Open the deployment URL directly. Check that it shows the report, that sorting changes row order, and that the side-by-side outlines load. Use that verified URL as the repository website link.
+
+## The plots and the total score
+
+The page draws its plots as plain SVG with `experiments/plots.js`. The script has no library and works offline. There are eight plots: for each of the overall, focus, algorithm and configuration scores, one against storage and one against peak memory. The saved snapshot holds only the plot's data (`plot_data`). The script is added when the site is built.
+
+The total score column of the summary table is half the pilot three-task score, a quarter storage credit and a quarter memory credit. A credit is 1 for the smallest size and 0 for the largest, on a log scale. The weights are `TOTAL_WEIGHTS` in `experiments/full_results.py`. The credits compare only the models in the table.
