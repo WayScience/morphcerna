@@ -188,7 +188,7 @@ def test_verify_refuses_a_file_list_that_differs(
             return Info()
 
     fake = types.ModuleType("huggingface_hub")
-    fake.HfApi = Api  # ty: ignore[unresolved-attribute]
+    fake.HfApi = Api  # ty: ignore[missing-attribute]
     monkeypatch.setitem(sys.modules, "huggingface_hub", fake)
     with pytest.raises(ValueError, match="file lists differ"):
         hf_release.verify(tmp_path, "someone/repo")
@@ -331,10 +331,10 @@ class _FakeHub:
             return str(path)
 
         fake = types.ModuleType("huggingface_hub")
-        fake.HfApi = Api  # ty: ignore[unresolved-attribute]
-        fake.CommitOperationAdd = Add  # ty: ignore[unresolved-attribute]
-        fake.CommitOperationDelete = Delete  # ty: ignore[unresolved-attribute]
-        fake.hf_hub_download = download  # ty: ignore[unresolved-attribute]
+        fake.HfApi = Api  # ty: ignore[missing-attribute]
+        fake.CommitOperationAdd = Add  # ty: ignore[missing-attribute]
+        fake.CommitOperationDelete = Delete  # ty: ignore[missing-attribute]
+        fake.hf_hub_download = download  # ty: ignore[missing-attribute]
         return fake
 
 

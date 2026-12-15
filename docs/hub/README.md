@@ -50,7 +50,8 @@ This repository holds the models we trained and compared. They are research prot
 from pathlib import Path
 from safe_weights import load
 
-model = load(Path("realmlp/image_qc"))  # also "tabm", and "tabdpt" with the tabdpt package
+# Also "tabm", and "tabdpt" with the tabdpt package.
+model = load(Path("realmlp/image_qc"))
 probabilities = model.predict_proba(rows)  # rows: (n, 11) array
 ```
 

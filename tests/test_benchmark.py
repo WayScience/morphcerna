@@ -29,7 +29,7 @@ def test_completed_report_blocks_evaluation_before_reading_inputs(
     selection = tmp_path / "selection.json"
     selection.write_text('{"image_qc": "lightgbm"}\n')
 
-    with pytest.raises(FileExistsError, match="metrics.json"):
+    with pytest.raises(FileExistsError, match=r"metrics\.json"):
         _evaluate(tmp_path, ("fixed",), with_kev=False)
 
     assert report.read_text() == "{}\n"
