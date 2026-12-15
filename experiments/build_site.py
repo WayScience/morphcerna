@@ -9,7 +9,6 @@ from string import Template
 HERE = Path(__file__).resolve().parent
 SNAPSHOT = HERE.parent / "docs" / "report-data" / "full-results.json.gz"
 TEMPLATE = HERE / "full_results.html"
-PLOTLY = HERE / "vendor" / "plotly-gl3d.min.js"
 PLOTS = HERE / "plots.js"
 
 
@@ -17,9 +16,8 @@ def render(snapshot: Path, template: Path = TEMPLATE) -> str:
     """Render the frozen tables and previews with the current template."""
     with gzip.open(snapshot, mode="rt", encoding="utf-8") as stream:
         data = json.load(stream)
-    # The plot library and the plot script are code, not results, so they come
-    # from the repository rather than from the saved snapshot.
-    data["plotly_js"] = PLOTLY.read_text(encoding="utf-8")
+    # The plot script is code, not results, so it comes from the repository
+    # rather than from the saved snapshot.
     data["plot_script"] = PLOTS.read_text(encoding="utf-8")
     return Template(template.read_text(encoding="utf-8")).substitute(data)
 

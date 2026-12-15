@@ -3,6 +3,3 @@ revision a74da8f0f827b4e7bdb92e29a82cdb3db94f420f.
 Copyright (c) 2025, the Regents of the University of Colorado.
 The BSD 3-Clause conditions and disclaimer in LICENSE also apply to that material.
 See CITATION.cff for separately attributed agent guidance.
-
-The results report inlines Plotly.js 4.3.1 (gl3d build), Copyright (c) 2016-2024
-Plotly Technologies Inc., under the MIT licence. See experiments/vendor/.

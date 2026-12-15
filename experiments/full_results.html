@@ -53,13 +53,25 @@ footer { border-top: 1px solid #343e4c; padding-top: 16px; color: #bcc8d9; }
 .plot-controls button:focus-visible { outline: 2px solid #9bceff; outline-offset: 2px; }
 .swatch { width: .8rem; height: .8rem; border-radius: 50%; background: var(--swatch); flex: 0 0 .8rem; }
 .plot-controls .action { border-radius: 6px; color: #9bceff; }
-.plots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0 24px; }
-.plots figure { padding: 9px 9px 4px; }
-.plots .plot-main { grid-column: 1 / -1; }
-.plot-box { width: 100%; height: 380px; }
-.plot-main .plot-box { height: 580px; }
+.plots { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0 24px; }
+.plots figure { padding: 9px 9px 4px; min-width: 0; }
+.plots svg { display: block; width: 100%; height: auto; overflow: visible; }
+.plots .grid { stroke: #2a323e; stroke-width: 1; }
+.plots .axis { stroke: #7d8aa0; stroke-width: 1; }
+.plots text { fill: #c7d2e2; font-size: 11.5px; }
+.plots .label { fill: #bcc8d9; font-size: 12px; }
+.plots .frontier { fill: none; stroke: #9bceff; stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .8; }
+.plots .point { cursor: pointer; outline: none; }
+.plots .point circle, .plots .point path { fill: var(--dot); stroke: #ffffff; stroke-width: 1; }
+.plots .point:focus circle, .plots .point:focus path { stroke-width: 3; }
+.plots.picked .point:not(.on) { opacity: .3; }
+.plots .point.on circle, .plots .point.on path { stroke-width: 3; }
+.plot-tip { position: absolute; z-index: 5; max-width: 270px; padding: 7px 10px; background: #0b0e12; border: 1px solid #5b6a80; border-radius: 6px; font-size: .85rem; line-height: 1.35; pointer-events: none; }
+.plot-tip[hidden] { display: none; }
+.plot-tip .name { font-weight: 700; }
+.plot-tip .note { color: #ffd98a; font-style: italic; }
 .plot-error { color: #ffb3b3; }
-@media (max-width: 850px) { .plots { grid-template-columns: minmax(0, 1fr); } .plot-main .plot-box, .plot-box { height: 420px; } }
+@media (max-width: 850px) { .plots { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 850px) { .image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { dl { display: block; } dd { margin-bottom: .8rem; } }
 </style>
@@ -69,22 +81,26 @@ footer { border-top: 1px solid #343e4c; padding-top: 16px; color: #bcc8d9; }
 <h1><a href="https://github.com/d33bs/morphcerna">morphcerna</a> results</h1>
 <p class="lede">This page compares models that make three decisions about microscope images. The decisions are: is the image in focus, which segmentation algorithm to use, and which configuration to use. Segmentation means to draw an outline around each cell nucleus. Each model reads 11 measurements from an image, and then it makes its choice.</p>
 <p class="lede">The trained models are on Hugging Face: <a href="https://huggingface.co/d33bs/morphcerna">d33bs/morphcerna</a>. Each model in the model list links to its own folder.</p>
-<nav aria-label="On this page"><a href="#compare">3D plots</a><a href="#overall">Summary tables</a><a href="#models">Models</a><a href="#scores">Task scores</a><a href="#fresh">Newer panels</a><a href="#safe">Safe files</a><a href="#examples">Segmentation examples</a><a href="#focus">Focus examples</a><a href="#details">More results</a></nav>
+<nav aria-label="On this page"><a href="#compare">Plots</a><a href="#overall">Summary tables</a><a href="#models">Models</a><a href="#scores">Task scores</a><a href="#fresh">Newer panels</a><a href="#safe">Safe files</a><a href="#examples">Segmentation examples</a><a href="#focus">Focus examples</a><a href="#details">More results</a></nav>
 </header>
 <section id="compare">
 <h2>Compare the models</h2>
-<p>Each point is one model, and each model has its own color. A model is better when it is further right and lower down. Right means a higher score. Down means less storage or less memory. Storage and memory use log scales, so each step up is ten times more.</p>
-<p>The large plot shows the overall score. The overall score is the mean of three scores: focus, algorithm and configuration. The three small plots show one of those scores each.</p>
-<p>Drag a plot to turn it. All four plots turn together. Scroll to zoom. Point at a point to see its numbers. Select a model name to hide the model or to show it again.</p>
-<p>Round points use RAM (the main memory of the computer). Diamond points use GPU memory (the memory on a graphics card).</p>
+<p>Each point is one model, and each model has its own color. The best models are at the top left. Up means a higher score. Left means less storage or less memory. Storage and memory use log scales, so each step to the right is ten times more.</p>
+<p>The first row shows the overall score. It is the mean of three scores: focus, algorithm and configuration. The other rows show one of those scores each. The left plots use storage. The right plots use peak memory.</p>
+<p>The dashed line shows the best score for each cost or lower. Point at a point to see its numbers. Select a model name to hide the model or to show it again. Round points use RAM (the main memory of the computer). Diamond points use GPU memory (the memory on a graphics card).</p>
 <div class="plot-controls" id="plot-legend" role="group" aria-label="Show or hide models"></div>
 <div class="plots" id="plots" data-plots="loading">
-<figure class="plot-main"><div class="plot-box" id="plot-overall" role="img" aria-label="3D plot of overall score, storage and peak memory for each model"></div><figcaption>Overall three-task score</figcaption></figure>
-<figure><div class="plot-box" id="plot-focus" role="img" aria-label="3D plot of focus score, storage and peak memory for each model"></div><figcaption>Focus</figcaption></figure>
-<figure><div class="plot-box" id="plot-algorithm" role="img" aria-label="3D plot of algorithm score, storage and peak memory for each model"></div><figcaption>Algorithm selection</figcaption></figure>
-<figure><div class="plot-box" id="plot-configuration" role="img" aria-label="3D plot of configuration score, storage and peak memory for each model"></div><figcaption>Parameter configuration</figcaption></figure>
+<figure><svg id="plot-overall-storage" role="group" aria-label="Overall score score against storage, one point for each model"></svg><figcaption>Overall score and storage</figcaption></figure>
+<figure><svg id="plot-overall-memory" role="group" aria-label="Overall score score against peak memory, one point for each model"></svg><figcaption>Overall score and peak memory</figcaption></figure>
+<figure><svg id="plot-focus-storage" role="group" aria-label="Focus score against storage, one point for each model"></svg><figcaption>Focus and storage</figcaption></figure>
+<figure><svg id="plot-focus-memory" role="group" aria-label="Focus score against peak memory, one point for each model"></svg><figcaption>Focus and peak memory</figcaption></figure>
+<figure><svg id="plot-algorithm-storage" role="group" aria-label="Algorithm selection score against storage, one point for each model"></svg><figcaption>Algorithm selection and storage</figcaption></figure>
+<figure><svg id="plot-algorithm-memory" role="group" aria-label="Algorithm selection score against peak memory, one point for each model"></svg><figcaption>Algorithm selection and peak memory</figcaption></figure>
+<figure><svg id="plot-configuration-storage" role="group" aria-label="Parameter configuration score against storage, one point for each model"></svg><figcaption>Parameter configuration and storage</figcaption></figure>
+<figure><svg id="plot-configuration-memory" role="group" aria-label="Parameter configuration score against peak memory, one point for each model"></svg><figcaption>Parameter configuration and peak memory</figcaption></figure>
+<div class="plot-tip" id="plot-tip" role="status" hidden></div>
 </div>
-<p>AutoSegment has no algorithm step and no configuration step. It appears in the overall plot and the focus plot only. Its overall score is the mean of two scores, not three. The tables below hold the same numbers as the plots.</p>
+<p>AutoSegment has no algorithm step and no configuration step. It appears in the overall plots and the focus plots only. Its overall score is the mean of two scores, not three. Some models have the same cost and almost the same score, so their points overlap. Hide one model to see the other. The tables below hold the same numbers as the plots.</p>
 </section>
 <section id="overall">
 <h2>Summary tables</h2>
@@ -97,6 +113,7 @@ footer { border-top: 1px solid #343e4c; padding-top: 16px; color: #bcc8d9; }
 <dt>Configuration F1</dt><dd>The quality of the outlines that come from the configuration the model chose. We average the two algorithms.</dd>
 <dt>Instance F1</dt><dd>How well the outlines agree with the outlines that people drew by hand around each nucleus. Both segmentation scores use it.</dd>
 <dt>Overall score</dt><dd>The mean of the focus, algorithm and configuration scores.</dd>
+<dt>Total score</dt><dd>One number for the overall score, the storage and the peak memory. A higher total is better. The note under the table gives the formula.</dd>
 <dt>Chain F1</dt><dd>The quality of the outlines when the model picks both the algorithm and the configuration.</dd>
 </dl>
 <p>The overall score comes from separate pilot tests. It does not test a full workflow. The independent test has no focus labels, so it has no overall score.</p>
@@ -105,6 +122,7 @@ footer { border-top: 1px solid #343e4c; padding-top: 16px; color: #bcc8d9; }
 <p>The first column is the pilot overall score. The next columns are chain F1 on each segmentation cohort. The light-sheet column is the focus score. We do not average the columns, because we ran the models on different cohorts.</p>
 $summary_table
 $footprint_note
+$total_note
 $gaps_note
 <h3 id="pilot-overall">Pilot: three-task score</h3>
 $overall_table
@@ -184,7 +202,6 @@ $detail_tables
 </footer>
 </main>
 <script type="application/json" id="plot-data">$plot_data</script>
-<script>$plotly_js</script>
 <script>
 $plot_script
 </script>

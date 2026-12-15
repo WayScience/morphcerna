@@ -2,7 +2,6 @@
 
 import base64
 import gzip
-import hashlib
 import io
 import json
 import re
@@ -36,14 +35,17 @@ from experiments.full_results import (
     SAFE_VERIFY,
     SUMMARY_CHAIN_COHORTS,
     TASKS,
+    TOTAL_WEIGHTS,
     Caveat,
     Reason,
+    _cost_credit,
     _footprint_cells,
     _footprints,
     _later_arms_note,
     _model_definitions,
     _nimble_arms,
     _nimble_note,
+    _number,
     _outline_image,
     _overall_table,
     _pilot_arms,
@@ -58,6 +60,9 @@ from experiments.full_results import (
     _summary_cell,
     _summary_inputs,
     _summary_table,
+    _total_cell,
+    _total_note,
+    _total_scores,
     _value_of,
 )
 
@@ -365,15 +370,18 @@ def test_summary_table_puts_each_model_on_one_row_and_says_why_a_cell_is_empty()
     body = table.split("<tbody>")[1]
     assert body.count("<tr>") == len(models)
     nimble = body.split(MODELS["nimble"][0])[1].split("</tr>")[0]
-    # Six cells have no number; each says "not run" and carries its reason.
-    assert nimble.count('class="reason"') == NOT_RUN_CELLS
-    assert nimble.count(">not run</td>") == NOT_RUN_CELLS
+    # Six cells have no number, and neither has its total; each says "not run"
+    # and carries its reason.
+    assert nimble.count('class="reason"') == NOT_RUN_CELLS + 1
+    assert nimble.count(">not run</td>") == NOT_RUN_CELLS + 1
     assert "wording was not saved" in nimble
     assert "<td>—</td>" not in body
     fixed = body.split(MODELS["fixed"][0])[1].split("</tr>")[0]
     assert '<td data-value="6000.0">6 KB</td>' in fixed
     assert '<td data-value="156000000.0">156 MB RAM</td>' in fixed
     assert "<td>6</td>" in fixed  # all six cohorts scored
+    # Both scored models have the same size, so each gets the full credit.
+    assert "<td>0.855</td>" in fixed
     assert "<td>1</td>" in nimble  # HeLaCytoNuc only
 
 
@@ -742,7 +750,7 @@ def test_gpu_models_are_marked_and_log_axes_get_only_positive_numbers() -> None:
     assert all(m["storage"] > 0 and m["memory"] > 0 for m in points)
     pilot, three_task, sizes, gate = _plot_inputs()
     sizes["fixed"]["storage"] = 0
-    with pytest.raises(ValueError, match="no measured size"):
+    with pytest.raises(ValueError, match="positive size"):
         _plot_data(pilot, three_task, sizes, gate)
 
 
@@ -782,29 +790,71 @@ def test_plot_json_cannot_close_its_script_element() -> None:
     assert json.loads(text) == {"label": "</script><b>&"}
 
 
-def test_the_vendored_plot_library_is_the_pinned_release() -> None:
-    from experiments.build_site import PLOTLY
-
-    assert (
-        hashlib.sha256(PLOTLY.read_bytes()).hexdigest()
-        == "ca730fb506d63d69b6fa20dbe0188969ac526a8f5cee25891bcd4c1b505cc2b7"
-    )
-    head = PLOTLY.read_text(encoding="utf-8")[:200]
-    assert "plotly.js (gl3d - minified) v4.3.1" in head
-    assert "Licensed under the MIT license" in head
-    assert "</script" not in PLOTLY.read_text(encoding="utf-8")
-
-
-def test_the_site_inlines_the_plot_library_and_script_without_substituting_them(
+def test_the_site_inlines_the_plot_script_without_substituting_it(
     tmp_path: Path,
 ) -> None:
     template = tmp_path / "report.html"
-    template.write_text("<script>$plotly_js</script><script>$plot_script</script>")
+    template.write_text("<script>$plot_script</script>")
     snapshot = tmp_path / "report.json.gz"
     snapshot.write_bytes(gzip.compress(b"{}"))
     output = tmp_path / "pages"
     build_site(output, snapshot=snapshot, template=template)
     html = (output / "index.html").read_text()
-    assert "window.Plotly = Plotly" in html  # the library
-    assert "plotly_relayout" in html  # the plot script
-    assert "$plotly_js" not in html
+    assert "document.getElementById('plot-tip')" in html
+    assert "$plot_script" not in html
+    assert "Plotly" not in html  # plain SVG: no plot library is shipped
+
+
+def test_cost_credit_runs_from_one_to_zero_on_a_log_scale() -> None:
+    credit = _cost_credit({"a": 1_000, "b": 1_000_000, "c": 1_000_000_000})
+    assert credit == pytest.approx({"a": 1.0, "b": 0.5, "c": 0.0})
+    assert _cost_credit({"a": 5, "b": 5}) == {"a": 1.0, "b": 1.0}
+    assert _cost_credit({}) == {}
+    with pytest.raises(ValueError, match="positive size"):
+        _cost_credit({"a": 0, "b": 5})
+
+
+def test_total_score_is_half_score_and_a_quarter_each_of_storage_and_memory() -> None:
+    _, three_task, sizes, _ = _plot_inputs()
+    totals = _total_scores(three_task, sizes)
+    assert set(totals) == {"fixed", "lightgbm", "nimbleft", "autosegment"}
+    # Fixed recipe: the smallest storage (credit 1) and the smallest memory.
+    assert totals["fixed"] == pytest.approx(0.5 * 0.7 + 0.25 * 1 + 0.25 * 1)
+    # Nimble: the largest of both (credit 0), so half its score.
+    assert totals["nimbleft"] == pytest.approx(0.5 * 0.72)
+    # A score that carries a warning keeps the warning on its total.
+    assert isinstance(totals["autosegment"], Caveat)
+    assert totals["autosegment"].why == "Two parts, not three."
+    assert totals["fixed"] > totals["lightgbm"]  # a smaller model with a lower score
+    assert sum(TOTAL_WEIGHTS.values()) == 1.0
+
+
+def test_a_model_with_no_size_or_no_score_has_no_total_and_says_why() -> None:
+    _, three_task, sizes, _ = _plot_inputs()
+    totals = _total_scores(three_task, sizes)
+    assert "kev3" not in totals  # scored, but never measured for size
+    cell = _total_cell("kev3", totals, three_task)
+    assert isinstance(cell, Reason)
+    assert "No storage or memory" in cell.why
+    not_run = _total_cell("nimble", totals, {})
+    assert isinstance(not_run, Reason)
+    assert "wording was not saved" in not_run.why
+    assert _total_cell("fixed", totals, three_task) == _number(totals["fixed"])
+
+
+def test_the_plot_data_and_the_table_share_one_total_score() -> None:
+    pilot, three_task, sizes, gate = _plot_inputs()
+    totals = _total_scores(three_task, sizes)
+    for model in _plot_data(pilot, three_task, sizes, gate)["models"]:
+        assert model["total"] == _value_of(totals[model["key"]])
+
+
+def test_the_total_note_states_the_weights_and_the_size_range() -> None:
+    _, three_task, sizes, _ = _plot_inputs()
+    note = _total_note(three_task, sizes)
+    assert "50% the pilot three-task score" in note
+    assert "25% a storage credit" in note
+    assert "25% a memory credit" in note
+    assert "from 6 KB to 18.8 GB" in note
+    assert "from 156 MB to 16.7 GB" in note
+    assert "only the models in this table" in note

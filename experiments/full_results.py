@@ -3,6 +3,7 @@
 import argparse
 import gzip
 import json
+import math
 from base64 import b64encode
 from collections import Counter
 from collections.abc import Iterable
@@ -1389,6 +1390,90 @@ def _summary_inputs(
     return three_task, chain
 
 
+# The total score: half the overall score, a quarter storage, a quarter memory.
+TOTAL_WEIGHTS = {"score": 0.5, "storage": 0.25, "memory": 0.25}
+
+
+def _cost_credit(costs: dict[str, float]) -> dict[str, float]:
+    """1 for the smallest cost and 0 for the largest, on a log scale."""
+    if not costs:
+        return {}
+    if any(cost <= 0 for cost in costs.values()):
+        raise ValueError("a cost must be a positive size")
+    logs = {key: math.log10(cost) for key, cost in costs.items()}
+    low, high = min(logs.values()), max(logs.values())
+    if high == low:
+        return dict.fromkeys(logs, 1.0)
+    return {key: 1 - (value - low) / (high - low) for key, value in logs.items()}
+
+
+def _total_scores(three_task: dict, footprints: dict) -> dict:
+    """Overall score, storage and peak memory in one number per model.
+
+    Only models with both a three-task score and a measured size get one. The
+    credits are relative to the other models in that set.
+    """
+    keys = [
+        key for key in MODELS if key in footprints and three_task.get(key) is not None
+    ]
+    storage = _cost_credit({key: footprints[key]["storage"] for key in keys})
+    memory = _cost_credit({key: footprints[key]["memory"][0] for key in keys})
+    totals: dict[str, float | Caveat] = {}
+    for key in keys:
+        overall = three_task[key]
+        number = overall.number if isinstance(overall, Caveat) else overall
+        total = (
+            TOTAL_WEIGHTS["score"] * number
+            + TOTAL_WEIGHTS["storage"] * storage[key]
+            + TOTAL_WEIGHTS["memory"] * memory[key]
+        )
+        totals[key] = (
+            Caveat(total, overall.why) if isinstance(overall, Caveat) else total
+        )
+    return totals
+
+
+def _total_cell(model: str, totals: dict, three_task: dict) -> str | Reason | Caveat:
+    if model in totals:
+        total = totals[model]
+        return total if isinstance(total, Caveat) else _number(total)
+    if three_task.get(model) is None:
+        return _summary_cell(model, "three_task", None)  # not run, with its reason
+    return Reason("—", "No storage or memory was measured for this model.")
+
+
+def _total_note(three_task: dict, footprints: dict) -> str:
+    keys = list(_total_scores(three_task, footprints))
+    low = {
+        "storage": min(footprints[key]["storage"] for key in keys),
+        "memory": min(footprints[key]["memory"][0] for key in keys),
+    }
+    high = {
+        "storage": max(footprints[key]["storage"] for key in keys),
+        "memory": max(footprints[key]["memory"][0] for key in keys),
+    }
+    share = {name: f"{weight:.0%}" for name, weight in TOTAL_WEIGHTS.items()}
+    return (
+        "<p>The total score puts the overall score, the storage and the peak "
+        f"memory into one number. It is {share['score']} the pilot three-task "
+        f"score, {share['storage']} a storage credit and {share['memory']} a "
+        "memory credit. Higher is better.</p>"
+        "<p>The smallest storage gets a credit of 1 and the largest gets 0. "
+        "The credit for the sizes in between follows a log scale, so each step "
+        "of ten times more storage costs the same. Storage runs from "
+        f"{_size_text(low['storage'])} to {_size_text(high['storage'])}. The "
+        "memory credit works the same way. Peak memory runs from "
+        f"{_size_text(low['memory'])} to {_size_text(high['memory'])}.</p>"
+        "<p>The credits compare only the models in this table. The total score "
+        "changes if we add a model with a new smallest or largest size. The "
+        "weights are our choice, and other weights give another order. The "
+        "table treats GPU memory (Nimble) and RAM as the same kind of number. "
+        "A small model with a middle score can beat a large model with a top "
+        "score. The AutoSegment total uses its two-part score. Models with no "
+        "overall score have no total score.</p>"
+    )
+
+
 # Twenty colours picked to be far apart from each other (CIELAB distance of at
 # least 28) and to stand out against the dark page. One per model in the plots.
 PLOT_COLORS = (
@@ -1424,14 +1509,15 @@ PLOT_TASKS = (
 def _plot_data(
     pilot: dict, three_task: dict, footprints: dict, gate: dict | None = None
 ) -> dict:
-    """Points for the 3D plots: one model per point, with its scores and cost.
+    """Points for the 2D plots: one model per point, with its scores and cost.
 
-    Each point sits at (score, storage, peak memory). The same models appear in
-    all four plots; a model without a score for a task is left out of that plot.
-    Nothing here is computed from the models: every number is read from the
-    tables above it.
+    Each plot puts a score against storage or against peak memory. The same
+    models appear in every plot; a model without a score for a task is left out
+    of that plot. Every number is read from the tables, except the total score,
+    which comes from the same function as the table's total column.
     """
     gate = gate or {}
+    totals = _total_scores(three_task, footprints)
     models = []
     keys = [
         key
@@ -1452,8 +1538,6 @@ def _plot_data(
             note, overall = overall.why, overall.number
         memory, device = footprints[key]["memory"]
         storage = footprints[key]["storage"]
-        if storage <= 0 or memory <= 0:
-            raise ValueError(f"{key} has no measured size")
         models.append(
             {
                 "key": key,
@@ -1465,6 +1549,7 @@ def _plot_data(
                     "algorithm": algorithm,
                     "configuration": configuration,
                 },
+                "total": _value_of(totals[key]),
                 "storage": storage,
                 "storage_text": _size_text(storage),
                 "memory": memory,
@@ -1521,6 +1606,7 @@ def _summary_table(
 ) -> str:
     """One row per model and one column per cohort; empty cells say why."""
     focus = {model: score["macro_f1"] for model, score in light_sheet.items()}
+    totals = _total_scores(three_task, footprints)
     rows = []
     for model in MODELS:
         scores = [chain[cohort].get(model) for cohort, _ in SUMMARY_CHAIN_COHORTS]
@@ -1544,6 +1630,7 @@ def _summary_table(
             "Cohorts scored (of 6)",
             "Storage",
             "Peak memory",
+            "Total score (with storage and memory)",
         ),
         (
             (
@@ -1554,6 +1641,7 @@ def _summary_table(
                 ),
                 str(cohorts),
                 *_footprint_cells(footprints.get(model)),
+                _total_cell(model, totals, three_task),
             )
             for model, values, cohorts in rows
         ),
@@ -2172,6 +2260,7 @@ def _snapshot(runs: Path, data: Path, archive: Path) -> dict:
             footprints,
         ),
         "footprint_note": _footprint_note(runs, footprints),
+        "total_note": _total_note(three_task, footprints),
         "plot_data": _plot_json(
             _plot_data(
                 pilot_all,

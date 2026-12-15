@@ -5,9 +5,7 @@ repos:
     rev: v5.0.0
     hooks:
     -   id: trailing-whitespace
-        exclude: ^experiments/vendor/
     -   id: end-of-file-fixer
-        exclude: ^experiments/vendor/
     -   id: check-yaml
     -   id: detect-private-key
 -   repo: https://github.com/tox-dev/pyproject-fmt
@@ -28,7 +26,6 @@ repos:
               .*\.lock |
               .*\.csv |
               .*\.cff |
-              experiments/vendor/.* |
               .*\.ipynb
           )$
 -   repo: https://github.com/executablebooks/mdformat
