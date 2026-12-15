@@ -86,7 +86,7 @@ def test_rejects_partition_leakage_before_output(tmp_path: Path, problem: str) -
     else:
         validation[0]["group"] = train[0]["group"]
     output = tmp_path / "models"
-    with pytest.raises(ValueError, match="partition|overlap"):
+    with pytest.raises(ValueError, match=r"partition|overlap"):
         train_models(train, validation, output, ("lightgbm",))
     assert not output.exists()
 

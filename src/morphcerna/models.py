@@ -193,7 +193,7 @@ def _fit_fixed(train: list[Record], task: str) -> dict[str, Any]:
     return {"algorithm": algorithm, "parameters": parameters}
 
 
-def train_models(  # noqa: C901, PLR0912, PLR0913, PLR0915
+def train_models(  # noqa: C901, PLR0912, PLR0913, PLR0915, PLR0917
     train: list[Record],
     validation: list[Record],
     output: Path,
@@ -276,9 +276,11 @@ def train_models(  # noqa: C901, PLR0912, PLR0913, PLR0915
                     )
             best = max(
                 candidates,
-                key=lambda item: float(np.mean(np.argmax(item[2], axis=1) == y_val))
-                if len(y_val)
-                else 0,
+                key=lambda item: (
+                    float(np.mean(np.argmax(item[2], axis=1) == y_val))
+                    if len(y_val)
+                    else 0
+                ),
             )
             temperatures = (0.5, 0.75, 1.0, 1.5, 2.0)
             temperature = (

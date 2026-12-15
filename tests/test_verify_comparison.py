@@ -22,7 +22,9 @@ def test_probabilities_reject_wrong_row_count_and_nonfinite(tmp_path: Path) -> N
             parameter_configuration=parameters,
             allow_pickle=False,
         )
-        with pytest.raises(ValueError, match="invalid predictions: heads.npz/image_qc"):
+        with pytest.raises(
+            ValueError, match=r"invalid predictions: heads\.npz/image_qc"
+        ):
             _probabilities(scores, counts)
 
 
