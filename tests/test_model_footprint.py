@@ -8,7 +8,13 @@ from pathlib import Path
 import pytest
 
 from experiments import model_footprint
-from experiments.model_footprint import MANIFEST, _files, _impute, sizes
+from experiments.model_footprint import (
+    MANIFEST,
+    _files,
+    _impute,
+    sizes,
+    sizes_safe,
+)
 
 HELPER_BYTES = 150 * 1024 * 1024
 
@@ -85,3 +91,27 @@ def test_peak_memory_counts_a_helper_process_the_model_started() -> None:
         cwd=Path(__file__).parents[1],
     )
     assert int(done.stdout) > HELPER_BYTES
+
+
+def test_safe_sizes_count_the_upstream_tabdpt_file_that_prediction_reads(
+    tmp_path: Path,
+) -> None:
+    for family, size in (("realmlp", 3), ("tabm", 4), ("tabdpt", 2)):
+        (tmp_path / "safe" / family / "task").mkdir(parents=True)
+        (tmp_path / "safe" / family / "task" / "model.safetensors").write_bytes(
+            b"x" * size
+        )
+    weights = tmp_path / "tabdpt1_3.safetensors"
+    weights.write_bytes(b"u" * 100)
+
+    class Args:
+        safe = tmp_path / "safe"
+        out = tmp_path / "sizes-safe.json"
+        upstream = weights
+
+    sizes_safe(Args())  # ty: ignore[invalid-argument-type]
+    result = json.loads(Args.out.read_text())
+    assert result["realmlp"]["bytes"] == 3  # noqa: PLR2004
+    assert result["tabm"]["bytes"] == 4  # noqa: PLR2004
+    assert result["tabdpt"]["bytes"] == 102  # noqa: PLR2004
+    assert "upstream/tabdpt1_3.safetensors" in result["tabdpt"]["files"]

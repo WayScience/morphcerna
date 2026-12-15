@@ -110,6 +110,27 @@ def sizes(args: argparse.Namespace) -> None:
     print({model: value["bytes"] for model, value in result.items()})
 
 
+def sizes_safe(args: argparse.Namespace) -> None:
+    """Size the pickle-free files of RealMLP, TabM and TabDPT.
+
+    TabDPT also reads the upstream weights file to predict, so its size counts
+    here even though it is not ours to share.
+    """
+    result = {}
+    for family in ("realmlp", "tabm", "tabdpt"):
+        files = {
+            str(path.relative_to(args.safe)): path.stat().st_size
+            for path in _files(args.safe / family)
+        }
+        if family == "tabdpt":
+            files["upstream/" + args.upstream.name] = args.upstream.stat().st_size
+        result[family] = {"bytes": sum(files.values()), "files": files}
+    with args.out.open("x") as stream:
+        json.dump(result, stream, indent=2, sort_keys=True)
+        stream.write("\n")
+    print({model: value["bytes"] for model, value in result.items()})
+
+
 def weights_only(args: argparse.Namespace) -> None:
     """Size the tensors inside TabICL checkpoints, apart from any training state."""
     import torch
@@ -143,7 +164,16 @@ def _impute(x: np.ndarray) -> np.ndarray:
     return np.where(np.isfinite(x), x, medians)
 
 
+def _predict_safe(args: argparse.Namespace, x: np.ndarray) -> int:
+    from experiments.safe_weights import load
+
+    model = load(args.safe / args.family / args.task, args.tabdpt_weights)
+    return len(model.predict_proba(_impute(x)))
+
+
 def _predict_tabular(args: argparse.Namespace, x: np.ndarray) -> int:
+    if args.safe is not None:
+        return _predict_safe(args, x)
     source = (
         args.models / "models/foundation" / args.family / args.task / "estimator.pkl"
     )
@@ -213,6 +243,10 @@ def main() -> None:
     """Run one stage from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="stage", required=True)
+    safe = sub.add_parser("sizes-safe")
+    safe.add_argument("safe", type=Path)
+    safe.add_argument("upstream", type=Path)
+    safe.add_argument("out", type=Path)
     size = sub.add_parser("sizes")
     size.add_argument("base", type=Path)
     size.add_argument("out", type=Path)
@@ -231,10 +265,18 @@ def main() -> None:
         "train",
         "query",
         "context",
+        "safe",
+        "tabdpt-weights",
     ):
         worker.add_argument(f"--{name}", type=Path)
     args = parser.parse_args()
-    {"sizes": sizes, "weights-only": weights_only, "peak": peak}[args.stage](args)
+    stages = {
+        "sizes": sizes,
+        "sizes-safe": sizes_safe,
+        "weights-only": weights_only,
+        "peak": peak,
+    }
+    stages[args.stage](args)
 
 
 if __name__ == "__main__":
