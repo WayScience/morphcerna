@@ -19,12 +19,20 @@ from experiments.full_results import (
     HF_REPO,
     MODEL_LINKS,
     MODELS,
+    NIMBLE_V2,
     NO_NUMBER,
     PANEL_NAMES,
     PILOT_ARM_FILES,
     PILOT_ARMS,
+    PILOT_FOCUS_FILES,
+    SAFE_EXPORT,
+    SAFE_FAMILIES,
+    SAFE_PEAKS,
+    SAFE_SIZES,
+    SAFE_VERIFY,
     SUMMARY_CHAIN_COHORTS,
     TASKS,
+    Caveat,
     Reason,
     _footprint_cells,
     _footprints,
@@ -37,10 +45,14 @@ from experiments.full_results import (
     _pilot_arms,
     _pilot_components,
     _rebuild_mask,
+    _safe_note,
+    _safe_rescore_table,
+    _safe_table,
     _size_text,
     _summary_cell,
     _summary_inputs,
     _summary_table,
+    _value_of,
 )
 
 
@@ -120,6 +132,13 @@ def _training(accuracy: float = 0.8) -> dict:
         "epoch": 1,
         "validation_accuracy": accuracy,
         "components_share": 0.8,
+        "focus": {
+            "train_rows": 56,
+            "validation_rows": 16,
+            "learning_rate": 5e-5,
+            "epoch": 3,
+            "validation_accuracy": 1.0,
+        },
     }
 
 
@@ -131,7 +150,16 @@ def _answers(shipped: str = "watershed", tuned: str = "components") -> dict:
 
 
 def test_nimble_note_reads_its_numbers_from_the_data() -> None:
-    note = _nimble_note(_panels(), _training(), _answers())
+    note = _nimble_note(_panels(), _training(), _answers(), "It said X.")
+    assert "Correction." in note
+    assert "56 pilot training wells" in note
+    assert "validation accuracy 100.0%" in note
+    assert "It said X." in note
+    assert "equal the first runs' scores" not in note  # not claimed unless checked
+    changed = _nimble_note(_panels(), _training(), _answers(), "", unchanged=False)
+    assert "differ from the first runs" in changed
+    same = _nimble_note(_panels(), _training(), _answers(), "", unchanged=True)
+    assert "equal the first runs' scores to every digit" in same
     assert "50.0% of HeLaCytoNuc fields with the four-choice" in note
     assert "25.0% of HeLaCytoNuc, 25.0% of Kromp, 25.0% of BBBC038" in note
     assert "90.0%, 90.0%, 90.0%" in note
@@ -161,7 +189,7 @@ def test_nimble_note_makes_no_claim_the_data_does_not_support() -> None:
 def test_nimble_arms_refuse_rows_scored_against_a_different_fixed_recipe(
     tmp_path: Path,
 ) -> None:
-    folder = tmp_path / "coreweave-562"
+    folder = tmp_path / NIMBLE_V2
     folder.mkdir()
     results = {"fixed": {"chain_mean_f1": 0.5}, "nimble2choice": {}}
     (folder / "kromp-nimble2choice-metrics.json").write_text(
@@ -240,6 +268,17 @@ def _arm_files(tmp_path: Path, sha: str, fixed_rows: list[dict]) -> Path:
                 }
             )
         )
+        for arm, focus_file in PILOT_FOCUS_FILES.items():
+            if arm in names:
+                (runs / focus_file).parent.mkdir(parents=True, exist_ok=True)
+                (runs / focus_file).write_text(
+                    json.dumps(
+                        {
+                            "test_table_sha256": sha,
+                            "results": {arm: {"BBBC006v1": {"overall": {}}}},
+                        }
+                    )
+                )
         (runs / external_file).write_text(
             json.dumps(
                 {
@@ -259,6 +298,8 @@ def test_later_arms_load_only_when_scored_on_the_same_rows(tmp_path: Path) -> No
     fixed = {"per_field": [{"image_id": "f0"}, {"image_id": "f1"}]}
     pilot, external = _pilot_arms(runs, "sha", fixed, {"per_field": rows})
     assert set(pilot) == set(PILOT_ARMS) == set(external)
+    # Nimble's focus answers are folded into its pilot score; the others have their own.
+    assert all("BBBC006v1" in pilot[arm] for arm in PILOT_FOCUS_FILES)
     with pytest.raises(ValueError, match="different pilot test table"):
         _pilot_arms(runs, "other", fixed, {"per_field": rows})
     with pytest.raises(ValueError, match="different Aitslab rows"):
@@ -288,7 +329,7 @@ def test_later_arms_note_reads_the_refit_check_and_ties_from_the_data() -> None:
     assert "all scored" not in note
 
 
-FOCUS_CELLS = 2  # the pilot three-task score and the light-sheet score
+NOT_RUN_CELLS = 6  # the three-task score, four cohorts and the light sheet
 
 
 def _complete_chain(models: tuple[str, ...]) -> dict:
@@ -302,8 +343,10 @@ def _complete_chain(models: tuple[str, ...]) -> dict:
 def test_summary_table_puts_each_model_on_one_row_and_says_why_a_cell_is_empty() -> (
     None
 ):
-    models = ("fixed", "tabdpt", "nimble2choice")
+    models = ("fixed", "tabdpt", "nimble")
     chain = _complete_chain(models)
+    for cohort in ("pilot", "aitslab", "kromp", "bbbc038"):
+        del chain[cohort]["nimble"]  # the four-choice prompt ran on one cohort only
     footprints = {
         model: {"storage": 6_000, "memory": (156_000_000, "RAM")} for model in models
     }
@@ -315,17 +358,34 @@ def test_summary_table_puts_each_model_on_one_row_and_says_why_a_cell_is_empty()
     )
     body = table.split("<tbody>")[1]
     assert body.count("<tr>") == len(models)
-    nimble = body.split(MODELS["nimble2choice"][0])[1].split("</tr>")[0]
-    # Nimble has no focus step: both cells say so, and the reason is in the cell.
-    assert nimble.count('class="reason"') == FOCUS_CELLS
-    assert nimble.count(">n/a</td>") == FOCUS_CELLS
-    assert "no focus step" in nimble
+    nimble = body.split(MODELS["nimble"][0])[1].split("</tr>")[0]
+    # Six cells have no number; each says "not run" and carries its reason.
+    assert nimble.count('class="reason"') == NOT_RUN_CELLS
+    assert nimble.count(">not run</td>") == NOT_RUN_CELLS
+    assert "wording was not saved" in nimble
     assert "<td>—</td>" not in body
     fixed = body.split(MODELS["fixed"][0])[1].split("</tr>")[0]
     assert '<td data-value="6000.0">6 KB</td>' in fixed
     assert '<td data-value="156000000.0">156 MB RAM</td>' in fixed
     assert "<td>6</td>" in fixed  # all six cohorts scored
-    assert "<td>5</td>" in nimble  # five chain cohorts; no light-sheet focus
+    assert "<td>1</td>" in nimble  # HeLaCytoNuc only
+
+
+def test_a_score_with_a_warning_keeps_its_number_and_shows_the_warning() -> None:
+    chain = _complete_chain(("fixed", "autosegment"))
+    caveat = Caveat(0.664, "Two parts, not three.")
+    table = _summary_table(
+        {"fixed": 0.71, "autosegment": caveat},
+        chain,
+        {"fixed": {"macro_f1": 0.41}, "autosegment": {"macro_f1": 0.41}},
+        {},
+    )
+    cell = (
+        '<td class="caveat" data-value="0.664" title="Two parts, not three.">0.664</td>'
+    )
+    assert cell in table
+    assert _value_of(caveat) == 0.664  # noqa: PLR2004
+    assert table.index("Fixed recipe") < table.index("CP Anywhere AutoSegment")
 
 
 def test_a_gap_without_a_stated_reason_stops_the_build() -> None:
@@ -395,6 +455,56 @@ def _write(path: Path, content: object) -> None:
     path.write_text(content if isinstance(content, str) else json.dumps(content))
 
 
+SAFE_PANELS = ("kromp", "bbbc038", "helacytonuc", "lsfm")
+
+
+def _write_safe(runs: Path, **changes: float) -> None:
+    """Receipts for the pickle-free files: three models, four panels."""
+    _write(
+        runs / SAFE_SIZES,
+        {"realmlp": {"bytes": 2}, "tabm": {"bytes": 3}, "tabdpt": {"bytes": 7}},
+    )
+    peaks = [
+        {"family": family, "task": task, "peak_rss_bytes": base + index}
+        for family, base in (("realmlp", 40), ("tabm", 70), ("tabdpt", 600))
+        for index, task in enumerate(TASKS)
+    ]
+    _write(runs / SAFE_PEAKS, "\n".join(json.dumps(row) for row in peaks) + "\n")
+    export = [
+        {
+            "family": family,
+            "task": task,
+            "safetensors_bytes": 1,
+        }
+        for family in SAFE_FAMILIES
+        for task in TASKS
+    ]
+    _write(runs / SAFE_EXPORT, export)
+    compared = {
+        "algorithm_selection": {
+            "rows": 5,
+            "max_abs_difference": changes.get("difference", 1e-7),
+            "argmax_flips": changes.get("flips", 0),
+        }
+    }
+    panels = {}
+    for panel in SAFE_PANELS:
+        key = "macro_f1" if panel == "lsfm" else "chain_f1"
+        panels[panel] = {
+            family: {
+                "compared_with_pickle": compared,
+                key: 0.5 + changes.get("score_gap", 0.0),
+                f"{key}_from_pickle": 0.5,
+            }
+            for family in SAFE_FAMILIES
+        }
+    verify = {
+        "pickle_library_imported": changes.get("imported", False),
+        "panels": panels,
+    }
+    _write(runs / SAFE_VERIFY, verify)
+
+
 def _footprint_runs(tmp_path: Path) -> Path:
     runs = tmp_path / "runs"
     sizes = {
@@ -422,6 +532,7 @@ def _footprint_runs(tmp_path: Path) -> Path:
         }.items()
     }
     _write(runs / FOOTPRINT_SIZES, sizes)
+    _write_safe(runs)
     peaks = [
         {"family": family, "task": task, "peak_rss_bytes": base + index}
         for family, base in (
@@ -479,7 +590,9 @@ def test_footprints_combine_per_task_peaks_the_way_each_model_runs(
     }
     found = _footprints(_footprint_runs(tmp_path), selected)
     # The largest task is shown.
-    assert found["tabdpt"]["memory"] == (1002, "RAM")
+    assert found["tabdpt"]["memory"] == (602, "RAM")  # the pickle-free files
+    assert found["realmlp"]["memory"] == (42, "RAM")
+    assert found["tabdpt"]["storage"] == 7  # noqa: PLR2004
     assert found["mitra"]["memory"] == (3002, "RAM")
     # Fine-tuned weights for focus and algorithm, original for configuration.
     assert found["tabicl-validation-selected"]["memory"] == (751, "RAM")
@@ -513,13 +626,12 @@ def test_uploaded_models_link_to_their_hugging_face_folder() -> None:
     for folder in set(HF_FOLDERS.values()):
         assert f'href="{HF_REPO}/tree/main/{folder}"' in html
     # Models whose weights are upstream's have no folder to point at.
-    assert not {"tabdpt", "autosegment", "nimble", "tabicl-pretrained"} & set(
-        HF_FOLDERS
-    )
+    assert not {"autosegment", "nimble", "tabicl-pretrained"} & set(HF_FOLDERS)
+    assert HF_FOLDERS["tabdpt"] == "tabdpt"  # our context rows; weights are upstream's
 
 
 def test_every_folder_linked_exists_in_the_release_layout(tmp_path: Path) -> None:
-    from experiments.hf_release import PICKLED, SMALL_MODELS, TASKS, layout
+    from experiments.hf_release import FOUNDATION, SMALL_MODELS, TASKS, layout
 
     def touch(path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -538,7 +650,42 @@ def test_every_folder_linked_exists_in_the_release_layout(tmp_path: Path) -> Non
         touch(tmp_path / folder / "x")
     touch(tmp_path / "head.pt")
     touch(tmp_path / "tabicl" / "x")
-    for family in PICKLED:
-        touch(tmp_path / "foundation" / family / "x")
+    for family in FOUNDATION:
+        touch(tmp_path / "safe" / family / "x")
     folders = {name.split("/")[0] for name in layout(tmp_path)}
     assert set(HF_FOLDERS.values()) <= folders
+
+
+def test_the_pickle_free_table_compares_each_model_with_its_pickle(
+    tmp_path: Path,
+) -> None:
+    runs = _footprint_runs(tmp_path)
+    table = _safe_table(runs)
+    body = table.split("<tbody>")[1]
+    assert body.count("<tr>") == len(SAFE_FAMILIES)
+    realmlp = body.split("RealMLP TD")[1].split("</tr>")[0]
+    assert "1.0e-07" in realmlp
+    assert "0 of 20" in realmlp  # five rows, four panels
+    assert "4 of 4" in realmlp  # every panel score identical
+    note = _safe_note(runs)
+    assert "no choice changed" in note
+    assert "never imported" in note
+    rescored = _safe_rescore_table(runs)
+    assert rescored.count("<tr>") == len(SAFE_FAMILIES) * len(SAFE_PANELS) + 1
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"imported": True}, "imported the pickle library"),
+        ({"flips": 1}, "do not reproduce"),
+        ({"score_gap": 0.01}, "do not reproduce"),
+    ],
+)
+def test_files_that_do_not_reproduce_the_pickles_stop_the_build(
+    tmp_path: Path, changes: dict, message: str
+) -> None:
+    runs = _footprint_runs(tmp_path)
+    _write_safe(runs, **changes)
+    with pytest.raises(ValueError, match=message):
+        _safe_note(runs)

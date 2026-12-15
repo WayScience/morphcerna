@@ -55,7 +55,7 @@ footer { border-top: 1px solid #343e4c; padding-top: 16px; color: #bcc8d9; }
 <h1><a href="https://github.com/d33bs/morphcerna">morphcerna</a> results</h1>
 <p class="lede">This benchmark compares decisions about image focus, segmentation algorithms, and their configurations. The models use measurements from each image to make those decisions.</p>
 <p class="lede">The trained models are on Hugging Face: <a href="https://huggingface.co/d33bs/morphcerna">d33bs/morphcerna</a>. Each model below links to its own folder.</p>
-<nav aria-label="On this page"><a href="#models">Models</a><a href="#overall">Overall scores</a><a href="#scores">Task scores</a><a href="#fresh">Newer panels</a><a href="#examples">Segmentation examples</a><a href="#focus">Focus examples</a><a href="#details">More results</a></nav>
+<nav aria-label="On this page"><a href="#models">Models</a><a href="#overall">Overall scores</a><a href="#scores">Task scores</a><a href="#fresh">Newer panels</a><a href="#safe">Safe files</a><a href="#examples">Segmentation examples</a><a href="#focus">Focus examples</a><a href="#details">More results</a></nav>
 </header>
 <section id="models">
 <h2>Models and baselines</h2>
@@ -125,6 +125,12 @@ Binary labels were fixed in advance: in focus when the plane is within
 2 micrometers of the published 0 µm offset. The argmax error is how far a
 model's most-confident plane sits from the published focus in each series.</p>
 $lsfm_focus_table
+</section>
+<section id="safe">
+<h2>Pickle-free model files</h2>
+$safe_note
+$safe_table
+$safe_rescore_table
 </section>
 <section id="examples">
 <h2>Segmentation: compare the same field</h2>

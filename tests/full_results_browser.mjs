@@ -56,11 +56,15 @@ for (const engine of [chromium, firefox]) {
       '1. Focus quality', '2. Algorithm selection', '3. Parameter configuration',
       'Combined segmentation result',
     ]);
-    assert.deepEqual(data.taskRows, [16, 18, 18, 18, 18, 19, 19]);
+    assert.deepEqual(data.taskRows, [19, 18, 18, 18, 18, 19, 19]);
     assert.deepEqual(data.tableRows, [
-      20, 18, 5, 16, 18, 18, 18, 18, 19, 19, 19, 19, 20, 3, 16, 10, 3, 10, 8, 32, 10,
+      20, 18, 5, 19, 18, 18, 18, 18, 19, 19, 19, 19, 20, 3, 19, 3, 12, 10, 3, 10, 8, 32, 10,
     ]);
     assert.equal(data.assets, 100);
+    // The pickle-free files: one comparison table and one rescore table.
+    assert.equal(await page.locator('#safe table').count(), 2);
+    assert.match(await page.locator('#safe').innerText(), /never imported/);
+    assert.equal(await page.locator('#safe a[href$="d33bs/morphcerna"]').count(), 1);
     assert.deepEqual(data.scripts, ['']);
     assert.ok(data.offline && data.aligned);
     assert.equal(await page.locator('main > section').first().getAttribute('id'), 'models');
@@ -72,10 +76,11 @@ for (const engine of [chromium, firefox]) {
     assert.equal(originalOrder[0], 'RealMLP TD');
     const components = await leaderboard.locator('tbody tr').evaluateAll(rows =>
       rows.map(row => [...row.querySelectorAll('td')].map(cell => Number(cell.dataset.value))));
-    // Nimble chooses only the algorithm: no focus score, so no three-task score.
+    // Every model in this table has all three scores, Nimble included.
     const scored = components.filter(row => row.every(Number.isFinite));
-    assert.equal(scored.length, originalOrder.length - 2);
-    assert.ok(originalOrder.slice(scored.length).every(name => name.startsWith('Nimble')));
+    assert.equal(scored.length, originalOrder.length);
+    assert.equal(scored.length, 18);
+    assert.ok(originalOrder.some(name => name.startsWith('Nimble')));
     assert.equal(originalOrder.at(scored.length - 1), 'Kev frozen backbone');
     for (const [focus, algorithm, configuration, overall] of scored) {
       assert.ok(Math.abs((focus + algorithm + configuration) / 3 - overall) < 1e-12);
@@ -87,12 +92,8 @@ for (const engine of [chromium, firefox]) {
     await page.keyboard.press('Enter');
     assert.equal(await names.first().textContent(), 'Kev frozen backbone');
     assert.equal(await leaderboard.locator('[aria-sort]').getAttribute('aria-sort'), 'ascending');
-    // Models without a score stay at the bottom in either direction.
-    assert.ok((await names.allTextContents()).slice(scored.length).every(name => name.startsWith('Nimble')));
     await overall.click();
-    assert.deepEqual((await names.allTextContents()).slice(0, scored.length),
-      originalOrder.slice(0, scored.length));
-    assert.ok((await names.allTextContents()).slice(scored.length).every(name => name.startsWith('Nimble')));
+    assert.deepEqual(await names.allTextContents(), originalOrder);
     await leaderboard.getByRole('button', {name: 'Model'}).click();
     assert.equal(await names.first().textContent(), 'CatBoost');
     assert.equal(await names.last().textContent(), 'Validation-selected mix');
@@ -127,16 +128,22 @@ for (const engine of [chromium, firefox]) {
     assert.equal(scores.length, column.length - 1);
     assert.deepEqual(scores, scores.toSorted((a, b) => b - a));
     assert.deepEqual(column.slice(scores.length), ['not run']);
-    // Cells that say "n/a" sort to the bottom whichever way the column is ordered.
+    // Cells that say "not run" sort to the bottom whichever way the column is ordered.
     for (const direction of [1, 2]) {
       await summary.getByRole('button', {name: 'Pilot three-task score'}).click();
       const cells = await summary.locator('tbody tr').evaluateAll(rows =>
         rows.map(row => row.cells[1].textContent.trim()));
-      const done = cells.filter(value => value !== 'n/a');
+      const done = cells.filter(value => value !== 'not run');
       assert.ok(done.length > 1 && done.every(value => Number.isFinite(Number(value))));
-      assert.deepEqual(cells.slice(done.length), cells.slice(done.length).map(() => 'n/a'), `click ${direction}`);
-      assert.ok(cells.length - done.length > 0);
+      assert.deepEqual(cells.slice(done.length), cells.slice(done.length).map(() => 'not run'), `click ${direction}`);
+      assert.equal(cells.length - done.length, 1);
+      const order = done.map(Number);
+      assert.deepEqual(order, order.toSorted((x, y) => direction === 1 ? y - x : x - y));
     }
+    // AutoSegment's three-task score is two parts; the page says so next to the number.
+    const autoCell = summary.locator('tbody tr', {hasText: 'CP Anywhere AutoSegment'}).locator('td.caveat');
+    assert.equal(await autoCell.count(), 1);
+    assert.match(await autoCell.getAttribute('title'), /Two parts, not three/);
     // No blank cell is left: each "n/a" and "not run" carries its reason.
     const bare = await summary.locator('tbody td').evaluateAll(cells =>
       cells.filter(cell => cell.textContent.trim() === '—' || (
